@@ -1,0 +1,469 @@
+import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { useReducedMotion } from 'framer-motion';
+
+const CAMERA_Z = 24;
+const CAMERA_FOV = 16;
+const IDLE_ROTATION_SPEED = 0.042;
+const CLOUD_DRIFT_SPEED = 0.009;
+const MAX_SCROLL_PITCH_BOOST = 0.12;
+const MAX_DRAG_YAW_VELOCITY = 2.4;
+
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class WebGLErrorBoundary extends Component<
+  { children: React.ReactNode; fallback: React.ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+interface InteractionState {
+  isDragging: boolean;
+  dragMode: 'idle' | 'pending' | 'horizontal';
+  pointerId: number | null;
+  pointerType: string;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  pendingYawDelta: number;
+  yawVelocity: number;
+  scrollPitchVelocity: number;
+  lastScrollY: number;
+}
+
+function isPointOverEarthHorizon(clientX: number, clientY: number): boolean {
+  if (typeof window === 'undefined') return false;
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  const u = (clientX - w * 0.5) / (w * 0.5);
+  const horizonTopY = h * (1 - 0.14 * Math.max(0, 1 - u * u));
+  return clientY >= horizonTopY - 18;
+}
+
+function isInteractiveElement(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest('a, button, input, textarea, select, [role="button"], [data-no-earth-drag]')
+  );
+}
+
+interface EarthSceneProps {
+  prefersReducedMotion: boolean;
+  isTabVisible: boolean;
+  interactionRef: React.RefObject<InteractionState>;
+}
+
+const EarthScene: React.FC<EarthSceneProps> = ({
+  prefersReducedMotion,
+  isTabVisible,
+  interactionRef,
+}) => {
+  const { size, gl } = useThree();
+  const globeGroupRef = useRef<THREE.Group>(null);
+  const cloudsRef = useRef<THREE.Mesh>(null);
+  const tempPitchQuat = useMemo(() => new THREE.Quaternion(), []);
+  const tempYawQuat = useMemo(() => new THREE.Quaternion(), []);
+  const initializedRef = useRef(false);
+
+  const [colorMap, normalMap, specularMap, cloudsMap] = useLoader(THREE.TextureLoader, [
+    '/assets/earth/earth_day_2048.jpg',
+    '/assets/earth/earth_normal_2048.jpg',
+    '/assets/earth/earth_specular_2048.jpg',
+    '/assets/earth/earth_clouds_2048.jpg',
+  ]);
+
+  useEffect(() => {
+    const maxAniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
+    colorMap.colorSpace = THREE.SRGBColorSpace;
+
+    [colorMap, normalMap, specularMap, cloudsMap].forEach((tex) => {
+      tex.anisotropy = maxAniso;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true;
+      tex.needsUpdate = true;
+    });
+  }, [gl, colorMap, normalMap, specularMap, cloudsMap]);
+
+  const normalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
+  const specularColor = useMemo(() => new THREE.Color('#1d4470'), []);
+
+  const aspect = size.width / Math.max(1, size.height);
+  const visibleHeight = 2 * Math.tan((CAMERA_FOV * Math.PI) / 360) * CAMERA_Z;
+  const visibleWidth = visibleHeight * aspect;
+  const halfWidth = visibleWidth * 0.5;
+  const bottomEdgeY = -visibleHeight * 0.5;
+
+  // Preserve exact edge-to-edge horizon arc and vertical placement
+  const arcHeight = visibleHeight * 0.14;
+  const earthRadius = (halfWidth * halfWidth + arcHeight * arcHeight) / (2 * arcHeight);
+  const earthY = bottomEdgeY + arcHeight - earthRadius;
+
+  useEffect(() => {
+    const globe = globeGroupRef.current;
+    if (!globe || initializedRef.current) return;
+    initializedRef.current = true;
+    // Frame India, Arabian Peninsula, Asia, Africa & Indian Ocean sharply at the horizon
+    const euler = new THREE.Euler(-0.08, -Math.PI * 0.86, -0.04, 'ZYX');
+    globe.quaternion.setFromEuler(euler);
+  }, []);
+
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const globe = globeGroupRef.current;
+    const clouds = cloudsRef.current;
+    const state = interactionRef.current;
+    if (!globe || !state) return;
+
+    const motionScale = prefersReducedMotion ? 0.45 : 1;
+
+    // 1. Direct horizontal drag input (mouse or touch) takes priority
+    let yawStep = 0;
+    if (state.pendingYawDelta !== 0) {
+      yawStep += state.pendingYawDelta;
+      state.pendingYawDelta = 0;
+    }
+
+    // 2. Smooth momentum after release
+    if (!state.isDragging && Math.abs(state.yawVelocity) > 0.0005) {
+      yawStep += state.yawVelocity * delta;
+      state.yawVelocity *= Math.exp(-delta * 4.2);
+    } else if (!state.isDragging) {
+      state.yawVelocity = 0;
+    }
+
+    if (yawStep !== 0) {
+      tempYawQuat.setFromAxisAngle(AXIS_Y, yawStep);
+      globe.quaternion.premultiply(tempYawQuat);
+    }
+
+    // 3. Smooth scroll response (never interrupts continuous rotation or manual drag)
+    const scrollEffect = state.isDragging ? 0 : state.scrollPitchVelocity;
+    state.scrollPitchVelocity *= Math.exp(-delta * 3.4);
+
+    if (isTabVisible) {
+      const basePitchSpeed = IDLE_ROTATION_SPEED * motionScale;
+      const totalPitchSpeed = basePitchSpeed + scrollEffect * motionScale;
+      tempPitchQuat.setFromAxisAngle(AXIS_X, -totalPitchSpeed * delta);
+      globe.quaternion.premultiply(tempPitchQuat);
+
+      if (clouds) {
+        clouds.rotation.x -= delta * CLOUD_DRIFT_SPEED * motionScale;
+      }
+    }
+
+    globe.quaternion.normalize();
+  });
+
+  return (
+    <>
+      {/* Balanced NASA-style daylight illumination: preserves crisp land & ocean detail without overexposure */}
+      <ambientLight intensity={0.28} color="#dbe6ff" />
+      <hemisphereLight args={['#cde0ff', '#070a14', 0.32]} />
+      <directionalLight position={[10, 8, 14]} intensity={2.2} color="#fff9f0" />
+
+      <group position={[0, earthY, 0]} scale={earthRadius}>
+        <group ref={globeGroupRef}>
+          {/* High-Resolution 2K Earth Surface */}
+          <mesh>
+            <sphereGeometry args={[1, 64, 64]} />
+            <meshPhongMaterial
+              map={colorMap}
+              normalMap={normalMap}
+              normalScale={normalScale}
+              specularMap={specularMap}
+              specular={specularColor}
+              shininess={14}
+            />
+          </mesh>
+
+          {/* Subtle Transparent 2K Cloud Layer keeping continents crisp underneath */}
+          <mesh ref={cloudsRef}>
+            <sphereGeometry args={[1.003, 48, 48]} />
+            <meshPhongMaterial
+              map={cloudsMap}
+              alphaMap={cloudsMap}
+              color="#f4f8ff"
+              transparent
+              opacity={0.34}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      </group>
+    </>
+  );
+};
+
+const FallbackHorizon: React.FC = () => (
+  <div
+    className="pointer-events-none fixed inset-x-0 bottom-0 z-10 overflow-hidden"
+    style={{ height: 'clamp(140px, 22vh, 240px)' }}
+    aria-hidden="true"
+  >
+    <img
+      src="/assets/earth/earth-horizon.jpg"
+      alt=""
+      className="h-full w-full scale-[1.03] object-cover object-top select-none"
+      style={{ filter: 'brightness(0.84) contrast(1.05) saturate(0.96)' }}
+    />
+  </div>
+);
+
+export const EarthHorizon: React.FC = () => {
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const [isTabVisible, setIsTabVisible] = useState(
+    typeof document !== 'undefined' ? !document.hidden : true
+  );
+  const [canRenderWebGL, setCanRenderWebGL] = useState(false);
+
+  const interactionRef = useRef<InteractionState>({
+    isDragging: false,
+    dragMode: 'idle',
+    pointerId: null,
+    pointerType: 'mouse',
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    pendingYawDelta: 0,
+    yawVelocity: 0,
+    scrollPitchVelocity: 0,
+    lastScrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+  });
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      setCanRenderWebGL(Boolean(gl));
+    } catch {
+      setCanRenderWebGL(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const state = interactionRef.current;
+    let lastMoveTime = performance.now();
+
+    const updateHoverCursor = (clientX: number, clientY: number, target: EventTarget | null) => {
+      if (state.isDragging) {
+        document.body.style.cursor = 'grabbing';
+        return;
+      }
+      if (!isInteractiveElement(target) && isPointOverEarthHorizon(clientX, clientY)) {
+        document.body.style.cursor = 'grab';
+      } else if (document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing') {
+        document.body.style.cursor = '';
+      }
+    };
+
+    const setDraggingSelectionLock = (locked: boolean) => {
+      if (locked) {
+        document.body.style.userSelect = 'none';
+        window.getSelection()?.removeAllRanges();
+      } else if (document.body.style.userSelect === 'none') {
+        document.body.style.userSelect = '';
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (isInteractiveElement(e.target)) return;
+      if (!isPointOverEarthHorizon(e.clientX, e.clientY)) return;
+
+      state.pointerId = e.pointerId;
+      state.pointerType = e.pointerType;
+      state.startX = e.clientX;
+      state.startY = e.clientY;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      state.dragMode = e.pointerType === 'touch' ? 'pending' : 'horizontal';
+      state.isDragging = state.dragMode === 'horizontal';
+      state.yawVelocity = 0;
+      lastMoveTime = performance.now();
+
+      if (e.pointerType === 'mouse') {
+        document.body.style.cursor = 'grabbing';
+        setDraggingSelectionLock(true);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (state.pointerId !== e.pointerId) {
+        if (e.pointerType === 'mouse') {
+          updateHoverCursor(e.clientX, e.clientY, e.target);
+        }
+        return;
+      }
+
+      const now = performance.now();
+      const dt = Math.max(0.004, (now - lastMoveTime) / 1000);
+      lastMoveTime = now;
+
+      const totalDx = e.clientX - state.startX;
+      const totalDy = e.clientY - state.startY;
+      const dx = e.clientX - state.lastX;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+
+      // On touch, preserve vertical page scrolling unless the gesture is clearly horizontal
+      if (state.dragMode === 'pending') {
+        if (Math.abs(totalDy) > 10 && Math.abs(totalDy) > Math.abs(totalDx) * 1.2) {
+          state.pointerId = null;
+          state.dragMode = 'idle';
+          state.isDragging = false;
+          return;
+        }
+        if (Math.abs(totalDx) >= 6 && Math.abs(totalDx) >= Math.abs(totalDy)) {
+          state.dragMode = 'horizontal';
+          state.isDragging = true;
+          setDraggingSelectionLock(true);
+        } else {
+          return;
+        }
+      }
+
+      if (state.dragMode !== 'horizontal') return;
+
+      const viewportW = Math.max(320, window.innerWidth);
+      const sensitivity = 1.9 / viewportW;
+      const yawDelta = dx * sensitivity;
+
+      state.pendingYawDelta += yawDelta;
+      const instantVelocity = THREE.MathUtils.clamp(
+        yawDelta / dt,
+        -MAX_DRAG_YAW_VELOCITY,
+        MAX_DRAG_YAW_VELOCITY
+      );
+      state.yawVelocity = state.yawVelocity * 0.45 + instantVelocity * 0.55;
+    };
+
+    const endDrag = (e: PointerEvent) => {
+      if (state.pointerId !== e.pointerId) return;
+      state.pointerId = null;
+      state.dragMode = 'idle';
+      state.isDragging = false;
+      setDraggingSelectionLock(false);
+      updateHoverCursor(e.clientX, e.clientY, e.target);
+    };
+
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const deltaY = currentY - state.lastScrollY;
+      state.lastScrollY = currentY;
+      if (Math.abs(deltaY) < 0.5) return;
+
+      const impulse = THREE.MathUtils.clamp(deltaY * 0.0014, -0.055, 0.055);
+      state.scrollPitchVelocity = THREE.MathUtils.clamp(
+        state.scrollPitchVelocity + impulse,
+        -MAX_SCROLL_PITCH_BOOST * 0.65,
+        MAX_SCROLL_PITCH_BOOST
+      );
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) >= 0.5) {
+        const impulse = THREE.MathUtils.clamp(e.deltaY * 0.00055, -0.04, 0.04);
+        state.scrollPitchVelocity = THREE.MathUtils.clamp(
+          state.scrollPitchVelocity + impulse,
+          -MAX_SCROLL_PITCH_BOOST * 0.65,
+          MAX_SCROLL_PITCH_BOOST
+        );
+      }
+      if (Math.abs(e.deltaX) >= 0.5 && !state.isDragging) {
+        const yawImpulse = THREE.MathUtils.clamp(-e.deltaX * 0.0018, -0.6, 0.6);
+        state.yawVelocity = THREE.MathUtils.clamp(
+          state.yawVelocity + yawImpulse,
+          -MAX_DRAG_YAW_VELOCITY * 0.5,
+          MAX_DRAG_YAW_VELOCITY * 0.5
+        );
+      }
+    };
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', endDrag, { passive: true });
+    window.addEventListener('pointercancel', endDrag, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onWheel);
+      if (document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing') {
+        document.body.style.cursor = '';
+      }
+      setDraggingSelectionLock(false);
+    };
+  }, []);
+
+  if (!canRenderWebGL) {
+    return <FallbackHorizon />;
+  }
+
+  return (
+    <div
+      className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      aria-hidden="true"
+    >
+      <WebGLErrorBoundary fallback={<FallbackHorizon />}>
+        <Canvas
+          frameloop={isTabVisible ? 'always' : 'never'}
+          camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV, near: 0.1, far: 120 }}
+          dpr={[1, 1.5]}
+          gl={{
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.0,
+          }}
+          style={{ background: 'transparent' }}
+        >
+          <Suspense fallback={null}>
+            <EarthScene
+              prefersReducedMotion={prefersReducedMotion}
+              isTabVisible={isTabVisible}
+              interactionRef={interactionRef}
+            />
+          </Suspense>
+        </Canvas>
+      </WebGLErrorBoundary>
+    </div>
+  );
+};

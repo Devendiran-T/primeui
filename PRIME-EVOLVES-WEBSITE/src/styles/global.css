@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-primary: #03020a;
+    --bg-secondary: #080412;
+    --purple-primary: #8b20ff;
+    --purple-bright: #b44cff;
+    --violet-deep: #5a18c9;
+    --electric-blue: #643dff;
+    --text-primary: #ffffff;
+    --text-secondary: #c9b8e8;
+    --border-purple: rgba(155, 70, 255, 0.65);
+    --card-bg: rgba(35, 13, 65, 0.75);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #03020a;
+    color: #ffffff;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+}
+
+.font-display {
+  font-family: 'Orbitron', 'Space Grotesk', sans-serif;
+}
+
+.font-sans-ui {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Silver/white metallic gradient for PRIME */
+.text-prime-silver {
+  background: linear-gradient(180deg, #ffffff 0%, #e4e0ef 52%, #9a92b0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.16));
+}
+
+/* Neon purple gradient for EVOLVES */
+.text-evolves-purple {
+  background: linear-gradient(180deg, #d79eff 0%, #a93dff 48%, #7c1aff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(139, 32, 255, 0.55));
+}
+
+/* Card glassmorphism & glow */
+.feature-card-surface {
+  background: linear-gradient(
+    135deg,
+    rgba(28, 12, 56, 0.88) 0%,
+    rgba(16, 8, 36, 0.92) 55%,
+    rgba(35, 13, 65, 0.88) 100%
+  );
+  border: 1px solid rgba(155, 70, 255, 0.55);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(139, 32, 255, 0.18),
+    inset 0 1px 0 rgba(210, 170, 255, 0.18);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    background 0.28s ease;
+}
+
+.feature-card-surface:hover,
+.feature-card-surface:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(190, 110, 255, 0.95);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(155, 70, 255, 0.42),
+    inset 0 1px 0 rgba(235, 205, 255, 0.32);
+}
+
+/* Starfield twinkle animations */
+@keyframes twinkle-slow {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes nebula-drift {
+  0%,
+  100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes ticker-scroll-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-ticker-ltr {
+  animation: ticker-scroll-ltr 32s linear infinite;
+  will-change: transform;
+}
+
+.ticker-container:hover .animate-ticker-ltr {
+  animation-play-state: paused;
+}
+
+.animate-twinkle {
+  animation: twinkle-slow var(--twinkle-dur, 4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.animate-float-logo {
+  animation: float-gentle 5.5s ease-in-out infinite;
+}
+
+.animate-nebula {
+  animation: nebula-drift 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle,
+  .animate-float-logo,
+  .animate-nebula {
+    animation: none !important;
+  }
+}
