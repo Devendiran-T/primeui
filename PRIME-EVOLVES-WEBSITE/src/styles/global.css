@@ -81,6 +81,53 @@
     inset 0 1px 0 rgba(235, 205, 255, 0.32);
 }
 
+/* Scroll-driven 3D orbit of the home page feature cards (see useScrollOrbit) */
+.orbit-track {
+  --orbit-stage-height: 370px;
+  --orbit-card-width: 100%; /* same width as the 1-column grid */
+  /* Scroll distance spent on the rotation while the stage is pinned */
+  height: calc(var(--orbit-stage-height) + 150svh);
+}
+
+.orbit-stage {
+  position: sticky;
+  top: max(16px, calc((100svh - var(--orbit-stage-height)) / 2 - 24px));
+  height: var(--orbit-stage-height);
+}
+
+.orbit-stage > .feature-card-surface {
+  position: absolute;
+  bottom: 0;
+  left: calc((100% - var(--orbit-card-width)) / 2);
+  width: var(--orbit-card-width);
+  will-change: transform, opacity;
+  /* transform is driven per frame by scroll, so it must not be transitioned */
+  transition:
+    translate 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    background 0.28s ease;
+}
+
+.orbit-stage > .feature-card-surface:hover,
+.orbit-stage > .feature-card-surface:focus-visible {
+  translate: 0 -4px;
+}
+
+@media (min-width: 640px) {
+  .orbit-track {
+    --orbit-stage-height: 340px;
+    --orbit-card-width: calc((100% - 1rem) / 2); /* 2-column grid */
+  }
+}
+
+@media (min-width: 1024px) {
+  .orbit-track {
+    --orbit-stage-height: 300px;
+    --orbit-card-width: calc((100% - 3.75rem) / 4); /* 4-column grid */
+  }
+}
+
 /* Starfield twinkle animations */
 @keyframes twinkle-slow {
   0%,
