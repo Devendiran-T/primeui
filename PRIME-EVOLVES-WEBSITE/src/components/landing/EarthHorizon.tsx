@@ -185,7 +185,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
         <group ref={globeGroupRef}>
           {/* High-Resolution 4K Earth Surface */}
           <mesh>
-            <sphereGeometry args={[1, 128, 128]} />
+            <sphereGeometry args={[1, 64, 64]} />
             <meshPhongMaterial
               map={colorMap}
               normalMap={normalMap}
@@ -198,7 +198,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
 
           {/* Minimal, Subtle Cloud Layer — discards light haze via alphaTest so all 7 continents remain crisp */}
           <mesh ref={cloudsRef}>
-            <sphereGeometry args={[1.003, 64, 64]} />
+            <sphereGeometry args={[1.003, 48, 48]} />
             <meshPhongMaterial
               map={cloudsMap}
               alphaMap={cloudsMap}

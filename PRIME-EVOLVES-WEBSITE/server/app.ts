@@ -21,20 +21,16 @@ import { BrokerService } from './services/brokerService.js';
 import { BrokerAdapterRegistry } from './integrations/adapterRegistry.js';
 import { BrokerIntegrationService, type IntegrationOptions } from './integrations/brokerIntegrationService.js';
 import { ReviewService } from './services/reviewService.js';
-import { AssistantService } from './services/assistantService.js';
 import { createMarketRouter } from './routes/marketRoutes.js';
 import { createAdminReviewRouter, createReviewRouter } from './routes/reviewRoutes.js';
 import { createAdminSupportRouter, createSupportRouter } from './routes/supportRoutes.js';
 import { createProfileRouter } from './routes/profileRoutes.js';
-import { createAccountRouter } from './routes/accountRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
-import { createAssistantRouter } from './routes/assistantRoutes.js';
-import { createEducationRouter } from './routes/educationRoutes.js';
 import { createSecurityRouter } from './routes/securityRoutes.js';
 import { createAdminRouter } from './routes/adminRoutes.js';
 import { createFinanceRouter } from './routes/financeRoutes.js';
 import { createReconciliationRouter } from './routes/reconciliationRoutes.js';
-import { createBrokerRouter, createPublicBrokerRouter } from './routes/brokerRoutes.js';
+import { createBrokerRouter } from './routes/brokerRoutes.js';
 import {
   createAdminBrokerIntegrationRouter,
   createBrokerIntegrationConsumerRouter,
@@ -67,7 +63,6 @@ export interface AppContext {
   adapterRegistry: BrokerAdapterRegistry;
   brokerIntegrationService: BrokerIntegrationService;
   reviewService: ReviewService;
-  assistantService: AssistantService;
 }
 
 export function createMarketApp(options?: {
@@ -101,7 +96,6 @@ export function createMarketApp(options?: {
     options?.brokerIntegrationOptions
   );
   const reviewService = new ReviewService(db);
-  const assistantService = new AssistantService(db);
 
   const app = express();
   app.use(cors());
@@ -118,13 +112,6 @@ export function createMarketApp(options?: {
   app.use('/api/v1/admin/support', createAdminSupportRouter(supportService));
   app.use('/api/v1/auth', createAuthRouter(authService));
   app.use('/api/v1/profile', createProfileRouter(profileService, authService));
-  app.use(
-    '/api/v1/account',
-    createAccountRouter(db, profileService, notificationService, authService)
-  );
-  app.use('/api/v1/assistant', createAssistantRouter(assistantService));
-  app.use('/api/v1/education', createEducationRouter());
-  app.use('/api/v1/brokers', createPublicBrokerRouter(brokerService));
   app.use('/api/v1/notifications', createNotificationRouter(notificationService));
   app.use('/api/v1/announcements', createAnnouncementRouter(notificationService));
   app.use('/api/v1/admin/announcements', createAdminAnnouncementRouter(notificationService));
@@ -144,5 +131,5 @@ export function createMarketApp(options?: {
   );
   app.use('/api/v1/admin', createAdminRouter(adminService));
 
-  return { app, db, providerManager, marketService, candleService, drawingService, supportService, profileService, authService, notificationService, securityService, adminService, financeService, reconciliationService, brokerService, adapterRegistry, brokerIntegrationService, reviewService, assistantService };
+  return { app, db, providerManager, marketService, candleService, drawingService, supportService, profileService, authService, notificationService, securityService, adminService, financeService, reconciliationService, brokerService, adapterRegistry, brokerIntegrationService, reviewService };
 }

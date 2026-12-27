@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, MailCheck, RefreshCw } from 'lucide-react';
 import { AuthLayout } from '../../components/auth/AuthLayout';
@@ -10,10 +10,8 @@ export const VerifyEmailPage: React.FC = () => {
   const stateEmail = (location.state as { email?: string } | null)?.email;
   const email = stateEmail || searchParams.get('email') || 'your registered email address';
   const initialStatus = searchParams.get('status');
-  const tokenParam = searchParams.get('token');
 
   const [isResending, setIsResending] = useState(false);
-  const [isVerifyingToken, setIsVerifyingToken] = useState(Boolean(tokenParam));
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -24,46 +22,6 @@ export const VerifyEmailPage: React.FC = () => {
         ? { type: 'error', text: 'Email verification failed or the link has expired.' }
         : null
   );
-
-  useEffect(() => {
-    if (!tokenParam) return;
-    let active = true;
-    setIsVerifyingToken(true);
-    fetch('/api/v1/profile/email/verify', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: tokenParam }),
-    })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-        if (!active) return;
-        if (res.ok) {
-          setStatusMessage({
-            type: 'success',
-            text: data.message || 'Your email address has been verified. You may now sign in.',
-          });
-        } else {
-          setStatusMessage({
-            type: 'error',
-            text: data.error || 'Email verification failed or the token has expired.',
-          });
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setStatusMessage({
-          type: 'error',
-          text: 'Unable to verify email right now. Please try again.',
-        });
-      })
-      .finally(() => {
-        if (active) setIsVerifyingToken(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [tokenParam]);
 
   const handleResend = async () => {
     setIsResending(true);
@@ -120,21 +78,15 @@ export const VerifyEmailPage: React.FC = () => {
         <button
           type="button"
           onClick={handleResend}
-          disabled={isResending || isVerifyingToken}
+          disabled={isResending}
           className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#9B46FF]/55 bg-[#8B20FF]/20 py-3 text-xs font-semibold tracking-wider text-white uppercase transition-colors hover:bg-[#8B20FF]/35 disabled:opacity-60"
         >
-          {isResending || isVerifyingToken ? (
+          {isResending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          <span>
-            {isVerifyingToken
-              ? 'Verifying...'
-              : isResending
-                ? 'Resending...'
-                : 'Resend Verification Email'}
-          </span>
+          <span>{isResending ? 'Resending...' : 'Resend Verification Email'}</span>
         </button>
 
         <div className="border-t border-white/10 pt-4">

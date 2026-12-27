@@ -6,7 +6,6 @@ import { FeatureCards } from '../components/landing/FeatureCards';
 import { EarthHorizon } from '../components/landing/EarthHorizon';
 import { EarthParallax } from '../components/landing/EarthParallax';
 import { CamelWalker } from '../components/landing/CamelWalker';
-import { ForegroundSparks } from '../components/landing/ForegroundSparks';
 import { BrokerSection } from '../components/landing/BrokerSection';
 import { AboutSection } from '../components/landing/AboutSection';
 import { CommunityReviewsSection } from '../components/landing/CommunityReviewsSection';
@@ -29,9 +28,6 @@ export const HomePage: React.FC = () => {
         <EarthHorizon />
         <CamelWalker />
       </EarthParallax>
-
-      {/* Electric-Purple Foreground Sparks above Earth, Camel, and Content */}
-      <ForegroundSparks />
 
       {/* SECTION 01: Global Markets - Hero Centerpiece + 4 Feature Cards */}
       <main className="pointer-events-none relative z-20 flex min-h-[calc(100svh-82px)] flex-col">

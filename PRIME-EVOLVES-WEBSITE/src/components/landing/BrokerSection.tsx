@@ -1,23 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Building2,
-  ShieldCheck,
-  Layers,
-  WalletCards,
-  Search,
-  Users,
-  Loader2,
-  Sparkles,
-  AlertCircle,
-  X,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Building2, ShieldCheck, Layers, WalletCards, Search, Users } from 'lucide-react';
 import { Reveal } from '../common/Reveal';
 import { ScrollCard } from '../common/ScrollCard';
 import { SectionScrollStage } from '../common/SectionScrollStage';
-import {
-  assistantApi,
-  type AssistantChatMessage,
-} from '../../services/assistantApi';
 
 interface BrokerCard {
   id: string;
@@ -29,7 +14,7 @@ interface BrokerCard {
   link?: string;
 }
 
-const FALLBACK_BROKER_CARDS: BrokerCard[] = [
+const BROKER_CARDS: BrokerCard[] = [
   {
     id: 'broker-01',
     code: 'BROKER 01',
@@ -64,81 +49,20 @@ const FALLBACK_BROKER_CARDS: BrokerCard[] = [
   },
 ];
 
-const BROKER_ICONS = [Building2, ShieldCheck, Layers, WalletCards];
-
-const QUICK_PROMPTS = [
-  'What is binary trading?',
-  'Explain CALL and PUT',
-  'Which brokers are enabled?',
-];
-
 export const BrokerSection: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [messages, setMessages] = useState<AssistantChatMessage[]>([]);
-  const [assistantMode, setAssistantMode] = useState<'live_ai' | 'knowledge_base' | null>(null);
-  const [isLoadingReply, setIsLoadingReply] = useState(false);
-  const [assistantError, setAssistantError] = useState<string | null>(null);
-  const [brokerCards, setBrokerCards] = useState<BrokerCard[]>(FALLBACK_BROKER_CARDS);
-
-  useEffect(() => {
-    let active = true;
-    assistantApi.getPublicBrokers().then((brokers) => {
-      if (!active || brokers.length === 0) return;
-      const mapped: BrokerCard[] = brokers.slice(0, 4).map((b, idx) => ({
-        id: b.id,
-        code: b.code,
-        title: b.display_name,
-        description: b.supported_markets
-          ? `Markets: ${b.supported_markets}`
-          : 'Enabled PRIME EVOLVES partner broker.',
-        badge: b.status,
-        icon: BROKER_ICONS[idx % BROKER_ICONS.length],
-      }));
-      setBrokerCards(mapped);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const submitAssistantQuery = async (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (!trimmed || isLoadingReply) return;
-
-    const nextHistory: AssistantChatMessage[] = [
-      ...messages,
-      { role: 'user', content: trimmed },
-    ];
-    setMessages(nextHistory);
-    setSearchQuery('');
-    setAssistantError(null);
-    setIsLoadingReply(true);
-
-    try {
-      const res = await assistantApi.chat(trimmed, messages);
-      setAssistantMode(res.mode);
-      setMessages((prev) => [...prev, { role: 'assistant', content: res.reply }]);
-    } catch (err) {
-      setAssistantError(
-        err instanceof Error ? err.message : 'Unable to reach Prime Assistant.'
-      );
-    } finally {
-      setIsLoadingReply(false);
-    }
-  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void submitAssistantQuery(searchQuery);
+    if (searchQuery.trim()) {
+      alert('Prime Assistant AI backend is not connected yet.\n\nYour question: ' + searchQuery);
+      setSearchQuery('');
+    }
   };
 
   const handleCommunityClick = () => {
-    const reviewsSection = document.getElementById('community-reviews');
-    if (reviewsSection) {
-      reviewsSection.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.location.href = '/contact';
-    }
+    // Connect to official community URL when available
+    alert('Official PRIME EVOLVES community link will be configured here.');
   };
 
   return (
@@ -166,96 +90,13 @@ export const BrokerSection: React.FC = () => {
               />
               <button
                 type="submit"
-                disabled={isLoadingReply}
                 aria-label="Search Prime Assistant"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md bg-purple-600 p-1.5 text-white transition-all duration-300 hover:bg-purple-500 disabled:opacity-60"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md bg-purple-600 p-1.5 text-white transition-all duration-300 hover:bg-purple-500"
               >
-                {isLoadingReply ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
-                ) : (
-                  <Search className="h-3.5 w-3.5" strokeWidth={2} />
-                )}
+                <Search className="h-3.5 w-3.5" strokeWidth={2} />
               </button>
             </div>
           </form>
-
-          {/* Quick educational prompts */}
-          <div className="mx-auto mt-2.5 flex max-w-3xl flex-wrap items-center justify-center gap-2">
-            {QUICK_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => void submitAssistantQuery(prompt)}
-                className="cursor-pointer rounded-full border border-purple-500/30 bg-purple-950/40 px-3 py-1 text-[11px] text-purple-200 transition-colors hover:border-purple-400/60 hover:bg-purple-900/50"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          {/* Interactive Message History Panel */}
-          {(messages.length > 0 || isLoadingReply || assistantError) && (
-            <div className="mx-auto mt-3 max-w-3xl rounded-xl border border-purple-500/35 bg-[#090514]/90 p-4 backdrop-blur-md">
-              <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-purple-200">
-                  <Sparkles className="h-3.5 w-3.5 text-purple-400" />
-                  <span>Prime Assistant</span>
-                  {assistantMode && (
-                    <span className="rounded-full border border-purple-400/30 bg-purple-500/15 px-2 py-0.5 text-[10px] font-medium text-purple-200">
-                      {assistantMode === 'live_ai' ? 'Live AI' : 'Platform Knowledge Base'}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  aria-label="Clear assistant chat"
-                  onClick={() => {
-                    setMessages([]);
-                    setAssistantError(null);
-                    setAssistantMode(null);
-                  }}
-                  className="cursor-pointer rounded p-1 text-gray-400 hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className="max-h-56 space-y-2.5 overflow-y-auto pr-1 text-xs sm:text-sm">
-                {messages.map((msg, i) => (
-                  <div
-                    key={`${msg.role}-${i}`}
-                    className={`rounded-lg px-3 py-2 whitespace-pre-line ${
-                      msg.role === 'user'
-                        ? 'ml-8 border border-purple-500/35 bg-purple-600/20 text-white'
-                        : 'mr-8 border border-white/10 bg-black/50 text-gray-200'
-                    }`}
-                  >
-                    <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wider text-purple-300">
-                      {msg.role === 'user' ? 'You' : 'Prime Assistant'}
-                    </span>
-                    {msg.content}
-                  </div>
-                ))}
-
-                {isLoadingReply && (
-                  <div className="flex items-center gap-2 text-xs text-purple-300">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Prime Assistant is thinking...</span>
-                  </div>
-                )}
-
-                {assistantError && (
-                  <div
-                    role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
-                  >
-                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-                    <span>{assistantError}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </Reveal>
 
         {/* Broker Selection Header - Scroll-Triggered Entrance */}
@@ -273,7 +114,7 @@ export const BrokerSection: React.FC = () => {
 
         {/* Broker Cards Grid - 2x2 Layout with 3D Scroll Convergence */}
         <div className="mx-auto mb-10 grid w-full grid-cols-1 justify-items-center gap-5 md:grid-cols-[repeat(2,minmax(340px,360px))] md:justify-center md:gap-7">
-          {brokerCards.map((broker, index) => {
+          {BROKER_CARDS.map((broker, index) => {
             const Icon = broker.icon;
             const isLeft = index % 2 === 0;
             const isTop = index < 2;

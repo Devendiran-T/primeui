@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HomePage } from '../src/pages/HomePage';
 import { AuthProvider } from '../src/context/AuthContext';
@@ -31,20 +31,10 @@ vi.mock('../src/services/authApi', () => ({
   },
 }));
 
-vi.mock('../src/services/assistantApi', () => ({
-  assistantApi: {
-    chat: vi.fn().mockResolvedValue({
-      reply: 'In binary trading, CALL predicts price above entry at expiry.',
-      mode: 'knowledge_base',
-      liveAiConfigured: false,
-      sources: ['Binary Trading Academy'],
-    }),
-    getPublicBrokers: vi.fn().mockResolvedValue([]),
-  },
-}));
-
 describe('PRIME EVOLVES — Markets Page Sections & Broker Placeholders', () => {
-  it('renders the initial four feature cards, interactive Prime Assistant, and four broker slots', async () => {
+  it('renders the initial four feature cards, Prime Assistant search bar, and four broker placeholders', () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+
     render(
       <MemoryRouter initialEntries={['/markets']}>
         <AuthProvider>
@@ -64,14 +54,11 @@ describe('PRIME EVOLVES — Markets Page Sections & Broker Placeholders', () => 
     ) as HTMLInputElement;
     expect(searchInput).toBeTruthy();
 
-    fireEvent.change(searchInput, { target: { value: 'Explain CALL and PUT' } });
+    fireEvent.change(searchInput, { target: { value: 'Compare broker spreads' } });
     fireEvent.submit(searchInput.closest('form')!);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/In binary trading, CALL predicts price above entry at expiry\./i)
-      ).toBeTruthy();
-    });
+    expect(alertSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Prime Assistant AI backend is not connected yet.')
+    );
 
     expect(screen.getByText('BROKER 01')).toBeTruthy();
     expect(screen.getByText('BROKER 02')).toBeTruthy();
@@ -85,5 +72,7 @@ describe('PRIME EVOLVES — Markets Page Sections & Broker Placeholders', () => 
       )
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Join Community/i })).toBeTruthy();
-  }, 15000);
+
+    alertSpy.mockRestore();
+  });
 });
