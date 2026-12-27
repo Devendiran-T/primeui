@@ -6,6 +6,9 @@ import { getEarthArc, type SequenceInfo } from './horizonSequence';
  * Everything is worked out from the scroll position, so it also plays backwards.
  */
 
+/** Extra drawing space above the screen, because the Earth layer drifts down while scrolling. */
+export const SKY_MARGIN = 0.12;
+
 const VIOLET = '139,32,255';
 const LILAC = '205,150,255';
 
@@ -46,39 +49,53 @@ function clipToSky(ctx: CanvasRenderingContext2D, width: number, height: number)
   const { peakY, radius } = getEarthArc(width, height);
   const edge = Math.asin(Math.min(1, width / 2 / radius));
   ctx.beginPath();
-  ctx.moveTo(0, 0);
+  ctx.moveTo(0, -height * SKY_MARGIN);
   ctx.lineTo(0, height);
   ctx.arc(width / 2, peakY + radius, radius, -Math.PI / 2 - edge, -Math.PI / 2 + edge);
-  ctx.lineTo(width, 0);
+  ctx.lineTo(width, -height * SKY_MARGIN);
   ctx.closePath();
   ctx.clip();
 }
 
-/** A few thin streaks of light left behind above him, like cloth and dust pulled along by the fall. */
-function drawStreaks(ctx: CanvasRenderingContext2D, frame: EffectFrame, strength: number) {
+/** Two light trails that wind around him. Half of each passes behind him, half in front. */
+function drawTrails(ctx: CanvasRenderingContext2D, frame: EffectFrame, strength: number, front: boolean) {
   const { height, fall, clock, info } = frame;
   const [cx, cy] = info.rider;
-  for (let i = 0; i < 7; i += 1) {
-    const x = cx + ((i - 3) / 3) * height * 0.06 + (noise(i, 8) - 0.5) * height * 0.012;
-    const sway = Math.sin(fall * 16 + clock * 0.7 + i * 1.7);
-    const length = height * (0.1 + 0.13 * noise(i, 9)) * (0.85 + 0.15 * sway);
-    const y = cy - height * 0.015;
-    const g = ctx.createLinearGradient(0, y, 0, y - length);
-    g.addColorStop(0, `rgba(${LILAC},0)`);
-    g.addColorStop(0.25, `rgba(${LILAC},${strength * (0.18 + 0.2 * noise(i, 10))})`);
-    g.addColorStop(1, `rgba(${VIOLET},0)`);
-    ctx.strokeStyle = g;
-    ctx.lineWidth = 1 + noise(i, 11);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + sway * height * 0.006, y - length / 2, x, y - length);
-    ctx.stroke();
+  const flow = fall * 13 + clock * 0.5;
+  const steps = 72;
+  const at = (k: number, strand: number) => {
+    const u = k / steps; // 0 = just below him, 1 = far above him
+    const turn = u * 5.5 + flow + strand * Math.PI;
+    const spread = height * (0.045 + 0.03 * u);
+    return { u, x: cx + Math.sin(turn) * spread, y: cy + height * (0.05 - u * 0.34), z: Math.cos(turn) };
+  };
+  // Flat ends: round ones overlap and show up as a string of dots
+  ctx.lineCap = 'butt';
+  for (let strand = 0; strand < 2; strand += 1) {
+    for (let i = 0; i < steps; i += 1) {
+      const a = at(i, strand);
+      const b = at(i + 1, strand);
+      if (a.z > 0 !== front) continue;
+      const alpha = strength * Math.sin(Math.PI * a.u) * (0.35 + 0.35 * Math.abs(a.z));
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = `rgba(${VIOLET},${alpha * 0.28})`;
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${VIOLET},${alpha * 0.5})`;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${LILAC},${alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
   }
 }
 
 const lightStrength = (fall: number) => ss(0.08, 0.28, fall) * (1 - ss(0.8, 0.98, fall));
 
-/** Darkness, a soft glow behind him and ground shadows. Call before the figures are drawn. */
+/** Darkness, the light beam and ground shadows. Call before the figures are drawn. */
 export function drawEffectsBehind(ctx: CanvasRenderingContext2D, frame: EffectFrame) {
   const { width, height, fall, clock, info } = frame;
   const [cx, cy] = info.rider;
@@ -92,15 +109,15 @@ export function drawEffectsBehind(ctx: CanvasRenderingContext2D, frame: EffectFr
     shade.addColorStop(0.45, `rgba(3,2,10,${0.55 * strength})`);
     shade.addColorStop(1, `rgba(3,2,10,${0.82 * strength})`);
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, -height * SKY_MARGIN, width, height * (1 + SKY_MARGIN));
 
     ctx.save();
     clipToSky(ctx, width, height);
     ctx.globalCompositeOperation = 'lighter';
-    // Soft violet glow, so his dark shape stands out
-    softEllipse(ctx, cx, cy - height * 0.05, height * 0.26, height * 0.38, 0, VIOLET, 0.34 * strength);
-    softEllipse(ctx, cx, cy - height * 0.02, height * 0.12, height * 0.2, 0, LILAC, 0.24 * strength);
-    drawStreaks(ctx, frame, strength);
+    // Violet beam from above, so his dark shape stands out
+    softEllipse(ctx, cx, cy - height * 0.2, height * 0.17, height * 0.72, 0, VIOLET, 0.42 * strength);
+    softEllipse(ctx, cx, cy - height * 0.12, height * 0.075, height * 0.5, 0, LILAC, 0.3 * strength);
+    drawTrails(ctx, frame, strength, false);
     // Small stars rushing up past him
     for (let i = 0; i < 26; i += 1) {
       const depth = 0.4 + noise(i, 3) * 0.6;
@@ -130,11 +147,14 @@ export function drawEffectsBehind(ctx: CanvasRenderingContext2D, frame: EffectFr
   }
 }
 
-/** The puff of dust at the landing. Call after the figures. */
+/** The near half of the light trails and the puff of dust at the landing. Call after the figures. */
 export function drawEffectsInFront(ctx: CanvasRenderingContext2D, frame: EffectFrame) {
   const { width, height, fall, info } = frame;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const strength = lightStrength(fall);
+  if (strength > 0) drawTrails(ctx, frame, strength, true);
+
   const puff = cl(info.sinceLanding / 1.6);
   if (fall >= 1 && puff < 1) {
     const { peakY } = getEarthArc(width, height);

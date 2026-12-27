@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { createFigures, type CamelFigures } from '../../camel-story/camelFigures';
-import { drawEffectsBehind, drawEffectsInFront } from '../../camel-story/fallEffects';
+import { drawEffectsBehind, drawEffectsInFront, SKY_MARGIN } from '../../camel-story/fallEffects';
 import {
   drawSequence,
   getWalkTime,
@@ -79,19 +79,20 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
     };
 
     const resize = () => {
-      width = canvas.clientWidth || window.innerWidth;
-      height = canvas.clientHeight || window.innerHeight;
+      width = canvas.parentElement?.clientWidth || window.innerWidth;
+      height = canvas.parentElement?.clientHeight || window.innerHeight;
       measureHero();
       if (!figures) return;
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       canvas.width = figures.G.canvas.width = Math.round(width * dpr);
-      canvas.height = figures.G.canvas.height = Math.round(height * dpr);
+      figures.G.canvas.height = Math.round(height * dpr);
+      canvas.height = Math.round(height * (1 + SKY_MARGIN) * dpr);
     };
 
     const render = () => {
       if (!figures || !context) return;
       const { G, uu } = figures;
-      G.viewport(0, 0, canvas.width, canvas.height);
+      G.viewport(0, 0, G.canvas.width, G.canvas.height);
       G.uniform2f(uu.view, width, height);
       G.clearColor(0, 0, 0, 0);
       G.clear(G.COLOR_BUFFER_BIT);
@@ -104,7 +105,7 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
         const info = drawSequence(figures, { width, height, fall, walkTime, clock, hero });
         const effects = { width, height, fall, clock, info };
         const dpr = canvas.width / width;
-        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        context.setTransform(dpr, 0, 0, dpr, 0, height * SKY_MARGIN * dpr);
         drawEffectsBehind(context, effects);
         context.drawImage(G.canvas, 0, 0, width, height);
         drawEffectsInFront(context, effects);
@@ -196,7 +197,8 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
       ref={canvasRef}
       data-testid="earth-camel-walker"
       data-active={sequenceStarted}
-      className="pointer-events-none absolute inset-0 z-[15] h-full w-full select-none"
+      className="pointer-events-none absolute bottom-0 left-0 z-[15] w-full select-none"
+      style={{ height: `${(1 + SKY_MARGIN) * 100}%` }}
       aria-hidden="true"
     />
   );
