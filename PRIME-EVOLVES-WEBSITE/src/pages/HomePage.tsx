@@ -6,6 +6,7 @@ import { FeatureCards } from '../components/landing/FeatureCards';
 import { EarthHorizon } from '../components/landing/EarthHorizon';
 import { EarthParallax } from '../components/landing/EarthParallax';
 import { CamelWalker } from '../components/landing/CamelWalker';
+import { ScrollParticles } from '../components/landing/ScrollParticles';
 import { BrokerSection } from '../components/landing/BrokerSection';
 import { AboutSection } from '../components/landing/AboutSection';
 import { CommunityReviewsSection } from '../components/landing/CommunityReviewsSection';
@@ -20,6 +21,9 @@ export const HomePage: React.FC = () => {
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#03020A] text-white">
       {/* Deep Space & Purple Nebula Backdrop */}
       <GalaxyBackground />
+
+      {/* Small lights that fly towards the visitor while scrolling */}
+      <ScrollParticles />
 
       {/* Top Market News Ticker (~48px) */}
       <MarketTicker />
