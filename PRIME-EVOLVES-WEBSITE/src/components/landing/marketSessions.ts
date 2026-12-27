@@ -6,26 +6,23 @@ export interface MarketSession {
   closesAt: number;
 }
 
-export const MARKET_SESSIONS: Record<
-  "london" | "tokyo" | "sydney" | "newYork",
-  MarketSession
-> = {
+export const MARKET_SESSIONS: Record<'london' | 'tokyo' | 'sydney' | 'newYork', MarketSession> = {
   london: {
-    city: "London",
-    timeZone: "Europe/London",
+    city: 'London',
+    timeZone: 'Europe/London',
     opensAt: 8,
     closesAt: 17,
   },
-  tokyo: { city: "Tokyo", timeZone: "Asia/Tokyo", opensAt: 9, closesAt: 18 },
+  tokyo: { city: 'Tokyo', timeZone: 'Asia/Tokyo', opensAt: 9, closesAt: 18 },
   sydney: {
-    city: "Sydney",
-    timeZone: "Australia/Sydney",
+    city: 'Sydney',
+    timeZone: 'Australia/Sydney',
     opensAt: 9,
     closesAt: 18,
   },
   newYork: {
-    city: "New York",
-    timeZone: "America/New_York",
+    city: 'New York',
+    timeZone: 'America/New_York',
     opensAt: 8,
     closesAt: 17,
   },
@@ -40,29 +37,20 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 function toLocal(time: number, timeZone: string): number {
   let format = formatters.get(timeZone);
   if (!format) {
-    format = new Intl.DateTimeFormat("en-US", {
+    format = new Intl.DateTimeFormat('en-US', {
       timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
     });
     formatters.set(timeZone, format);
   }
-  const part = Object.fromEntries(
-    format.formatToParts(time).map((p) => [p.type, Number(p.value)]),
-  );
-  return Date.UTC(
-    part.year,
-    part.month - 1,
-    part.day,
-    part.hour,
-    part.minute,
-    part.second,
-  );
+  const part = Object.fromEntries(format.formatToParts(time).map((p) => [p.type, Number(p.value)]));
+  return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second);
 }
 
 /** Real time at which the city's clock shows `local`. The second step settles clock changes. */
@@ -73,24 +61,15 @@ function fromLocal(local: number, timeZone: string): number {
 
 export type SessionStatus = { open: true } | { open: false; opensIn: number };
 
-export function getSessionStatus(
-  session: MarketSession,
-  now: number,
-): SessionStatus {
+export function getSessionStatus(session: MarketSession, now: number): SessionStatus {
   const local = toLocal(now, session.timeZone);
   const today = Math.floor(local / DAY) * DAY;
   for (let i = 0; i < 8; i += 1) {
     const day = today + i * DAY;
     const weekday = new Date(day).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
-    const opens = fromLocal(
-      day + session.opensAt * 60 * MINUTE,
-      session.timeZone,
-    );
-    const closes = fromLocal(
-      day + session.closesAt * 60 * MINUTE,
-      session.timeZone,
-    );
+    const opens = fromLocal(day + session.opensAt * 60 * MINUTE, session.timeZone);
+    const closes = fromLocal(day + session.closesAt * 60 * MINUTE, session.timeZone);
     if (now < opens) return { open: false, opensIn: opens - now };
     if (now < closes) return { open: true };
   }

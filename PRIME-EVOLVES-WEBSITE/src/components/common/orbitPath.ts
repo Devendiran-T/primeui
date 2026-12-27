@@ -35,6 +35,17 @@ const smooth = (from: number, to: number, v: number) => {
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** A card's own journey: 0 = not started, 1 = in its place. */
+function getJourney(progress: number, index: number, total: number): number {
+  const span = 1 - STAGGER * (total - 1);
+  return Math.min(1, Math.max(0, (progress - index * STAGGER) / span));
+}
+
+/** How far a card has settled into its place, 0..1. */
+export function getLanding(progress: number, index: number, total: number): number {
+  return smooth(CIRCLE_SHARE, 1, getJourney(progress, index, total));
+}
+
 export function getOrbitPose(
   progress: number,
   index: number,
@@ -42,8 +53,7 @@ export function getOrbitPose(
   slot: OrbitSlot,
   viewportWidth: number
 ): OrbitPose {
-  const span = 1 - STAGGER * (total - 1);
-  const t = Math.min(1, Math.max(0, (progress - index * STAGGER) / span));
+  const t = getJourney(progress, index, total);
   if (t >= 1) return LANDED;
 
   // Angle 0 is the far side of the circle
@@ -53,7 +63,7 @@ export function getOrbitPose(
   const ringX = -Math.sin(angle) * Math.min(1250, viewportWidth * 0.95) * ringScale;
   const ringY = -Math.cos(angle) * 42 * ringScale - 46 * (1 - ringScale);
 
-  const landing = smooth(CIRCLE_SHARE, 1, t);
+  const landing = getLanding(progress, index, total);
   return {
     x: mix(ringX - slot.x, 0, landing),
     // Rises a little on the way to its place, so it settles from above

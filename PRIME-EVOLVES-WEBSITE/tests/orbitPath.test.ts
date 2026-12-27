@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getOrbitPose, LANDED } from '../src/components/common/orbitPath';
+import { getLanding, getOrbitPose, LANDED } from '../src/components/common/orbitPath';
 
 const SLOTS = [
   { x: -190, y: -86 },
@@ -41,5 +41,10 @@ describe('broker cards circling into place', () => {
     });
     expect(pose(0.71, 0)).toEqual(LANDED);
     expect(pose(0.71, 1)).not.toEqual(LANDED);
+    // The session times follow this value: nothing while the cards still circle
+    expect(SLOTS.map((_, i) => getLanding(0.5, i, 4))).toEqual([0, 0, 0, 0]);
+    expect(getLanding(0.71, 0, 4)).toBe(1);
+    expect(getLanding(0.71, 3, 4)).toBe(0);
+    expect(getLanding(1, 3, 4)).toBe(1);
   });
 });

@@ -1,15 +1,9 @@
-import React, { useState } from "react";
-import {
-  Building2,
-  ShieldCheck,
-  Layers,
-  WalletCards,
-  Search,
-  Users,
-} from "lucide-react";
-import { Reveal } from "../common/Reveal";
-import { OrbitGrid } from "../common/OrbitGrid";
-import { SectionScrollStage } from "../common/SectionScrollStage";
+import React, { useState } from 'react';
+import { Building2, ShieldCheck, Layers, WalletCards, Search, Users } from 'lucide-react';
+import type { MotionValue } from 'framer-motion';
+import { Reveal } from '../common/Reveal';
+import { OrbitGrid } from '../common/OrbitGrid';
+import { SectionScrollStage } from '../common/SectionScrollStage';
 
 interface BrokerCard {
   id: string;
@@ -23,35 +17,35 @@ interface BrokerCard {
 
 const BROKER_CARDS: BrokerCard[] = [
   {
-    id: "broker-01",
-    code: "BROKER 01",
-    title: "Broker 01",
-    description: "Approved broker slot placeholder.",
-    badge: "PLACEHOLDER",
+    id: 'broker-01',
+    code: 'BROKER 01',
+    title: 'Broker 01',
+    description: 'Approved broker slot placeholder.',
+    badge: 'PLACEHOLDER',
     icon: Building2,
   },
   {
-    id: "broker-02",
-    code: "BROKER 02",
-    title: "Broker 02",
-    description: "Approved broker slot placeholder.",
-    badge: "PLACEHOLDER",
+    id: 'broker-02',
+    code: 'BROKER 02',
+    title: 'Broker 02',
+    description: 'Approved broker slot placeholder.',
+    badge: 'PLACEHOLDER',
     icon: ShieldCheck,
   },
   {
-    id: "broker-03",
-    code: "BROKER 03",
-    title: "Broker 03",
-    description: "Approved broker slot placeholder.",
-    badge: "PLACEHOLDER",
+    id: 'broker-03',
+    code: 'BROKER 03',
+    title: 'Broker 03',
+    description: 'Approved broker slot placeholder.',
+    badge: 'PLACEHOLDER',
     icon: Layers,
   },
   {
-    id: "broker-04",
-    code: "BROKER 04",
-    title: "Broker 04",
-    description: "Approved broker slot placeholder.",
-    badge: "PLACEHOLDER",
+    id: 'broker-04',
+    code: 'BROKER 04',
+    title: 'Broker 04',
+    description: 'Approved broker slot placeholder.',
+    badge: 'PLACEHOLDER',
     icon: WalletCards,
   },
 ];
@@ -59,25 +53,24 @@ const BROKER_CARDS: BrokerCard[] = [
 interface BrokerSectionProps {
   /** Receives the stretch of page in which the broker cards are on screen. */
   stageRef?: React.RefObject<HTMLDivElement | null>;
+  /** Receives how far the broker cards have come, 0..1. */
+  cardProgress?: MotionValue<number>;
 }
 
-export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
-  const [searchQuery, setSearchQuery] = useState("");
+export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef, cardProgress }) => {
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      alert(
-        "Prime Assistant AI backend is not connected yet.\n\nYour question: " +
-          searchQuery,
-      );
-      setSearchQuery("");
+      alert('Prime Assistant AI backend is not connected yet.\n\nYour question: ' + searchQuery);
+      setSearchQuery('');
     }
   };
 
   const handleCommunityClick = () => {
     // Connect to official community URL when available
-    alert("Official PRIME EVOLVES community link will be configured here.");
+    alert('Official PRIME EVOLVES community link will be configured here.');
   };
 
   return (
@@ -88,6 +81,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
       {/* Prime Assistant + Broker Cards on one screen - the cards circle in from the distance, then settle in a 2x2 grid */}
       <OrbitGrid
         runwayRef={stageRef}
+        progressValue={cardProgress}
         // Leaves room at the bottom for the session times on the horizon
         className="px-4 pb-[calc(14svh+56px)] pt-3 sm:px-6 lg:px-8"
         gridClassName="mx-auto grid w-full grid-cols-1 justify-items-center gap-3 md:grid-cols-[repeat(2,minmax(340px,360px))] md:justify-center md:gap-5"
@@ -101,10 +95,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
               <form className="mx-auto max-w-3xl" onSubmit={handleSearchSubmit}>
                 <div className="relative">
                   <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-                    <Search
-                      className="h-3.5 w-3.5 text-purple-400"
-                      strokeWidth={2}
-                    />
+                    <Search className="h-3.5 w-3.5 text-purple-400" strokeWidth={2} />
                   </div>
                   <input
                     type="text"
@@ -125,13 +116,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
             </Reveal>
 
             {/* Broker Selection Header */}
-            <Reveal
-              once={false}
-              scale
-              blurReveal
-              delay={0.06}
-              className="mb-5 text-center"
-            >
+            <Reveal once={false} scale blurReveal delay={0.06} className="mb-5 text-center">
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
                 BROKER SELECTION
               </div>
@@ -139,8 +124,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
                 Explore Our Trading Brokers
               </h2>
               <p className="mx-auto max-w-2xl text-xs text-gray-300 sm:text-sm">
-                Explore the available trading brokers and their platform
-                information in one place.
+                Explore the available trading brokers and their platform information in one place.
               </p>
             </Reveal>
           </>
@@ -159,10 +143,9 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
               className="group relative flex min-h-[104px] w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-2xl p-3.5 transition-colors duration-300 md:h-[144px] md:p-5"
               style={{
                 background:
-                  "linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.78) 100%)",
-                border: "1px solid rgba(155, 70, 255, 0.45)",
-                boxShadow:
-                  "0 8px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(139, 32, 255, 0.16)",
+                  'linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.78) 100%)',
+                border: '1px solid rgba(155, 70, 255, 0.45)',
+                boxShadow: '0 8px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(139, 32, 255, 0.16)',
               }}
             >
               {/* Top Row: Broker Number (top-left) & Placeholder Badge (top-right) */}
@@ -181,12 +164,8 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
                   <Icon className="h-6 w-6 text-purple-300" strokeWidth={1.6} />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold tracking-tight text-white">
-                    {broker.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs leading-snug text-gray-300">
-                    {broker.description}
-                  </p>
+                  <h3 className="text-base font-bold tracking-tight text-white">{broker.title}</h3>
+                  <p className="mt-0.5 text-xs leading-snug text-gray-300">{broker.description}</p>
                 </div>
               </div>
 
@@ -195,7 +174,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
                 className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                 style={{
                   background:
-                    "radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.18) 0%, transparent 65%)",
+                    'radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.18) 0%, transparent 65%)',
                 }}
               />
             </div>
@@ -203,20 +182,16 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
         })}
       </OrbitGrid>
 
-      <SectionScrollStage
-        pinned={false}
-        className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8"
-      >
+      <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Join Our Official Community - Scroll-Triggered Entrance */}
         <Reveal once={false} delay={0.1} className="mx-auto max-w-3xl">
           <div
             className="relative overflow-hidden rounded-2xl p-6 backdrop-blur-sm sm:p-8"
             style={{
               background:
-                "linear-gradient(135deg, rgba(60, 20, 120, 0.4) 0%, rgba(20, 10, 45, 0.6) 100%)",
-              border: "1px solid rgba(155, 70, 255, 0.5)",
-              boxShadow:
-                "0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.2)",
+                'linear-gradient(135deg, rgba(60, 20, 120, 0.4) 0%, rgba(20, 10, 45, 0.6) 100%)',
+              border: '1px solid rgba(155, 70, 255, 0.5)',
+              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.2)',
             }}
           >
             {/* Background decorative elements */}
@@ -235,9 +210,8 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef }) => {
               </h3>
 
               <p className="mx-auto mb-5 max-w-2xl text-xs leading-relaxed text-gray-300 sm:text-sm">
-                Connect with the PRIME EVOLVES community, explore binary trading
-                insights, share market analysis, and grow together with fellow
-                traders.
+                Connect with the PRIME EVOLVES community, explore binary trading insights, share
+                market analysis, and grow together with fellow traders.
               </p>
 
               <button
