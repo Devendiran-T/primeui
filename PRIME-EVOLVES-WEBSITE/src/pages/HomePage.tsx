@@ -43,7 +43,7 @@ export const HomePage: React.FC = () => {
         <div
           ref={camelStageRef}
           data-testid="camel-story-stage"
-          className="pointer-events-none h-[340svh] w-full shrink-0"
+          className="pointer-events-none h-[290svh] w-full shrink-0"
           aria-hidden="true"
         />
       )}

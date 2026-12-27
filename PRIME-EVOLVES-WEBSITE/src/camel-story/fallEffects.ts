@@ -62,7 +62,7 @@ function drawTrails(ctx: CanvasRenderingContext2D, frame: EffectFrame, strength:
   const { height, fall, clock, info } = frame;
   const [cx, cy] = info.rider;
   const flow = fall * 13 + clock * 0.5;
-  const steps = 72;
+  const steps = 48;
   const at = (k: number, strand: number) => {
     const u = k / steps; // 0 = just below him, 1 = far above him
     const turn = u * 5.5 + flow + strand * Math.PI;
@@ -93,7 +93,7 @@ function drawTrails(ctx: CanvasRenderingContext2D, frame: EffectFrame, strength:
   }
 }
 
-const lightStrength = (fall: number) => ss(0.08, 0.28, fall) * (1 - ss(0.8, 0.98, fall));
+const lightStrength = (fall: number) => ss(0.05, 0.2, fall) * (1 - ss(0.8, 0.98, fall));
 
 /** Darkness, the light beam and ground shadows. Call before the figures are drawn. */
 export function drawEffectsBehind(ctx: CanvasRenderingContext2D, frame: EffectFrame) {

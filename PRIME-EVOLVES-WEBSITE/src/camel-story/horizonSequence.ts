@@ -11,8 +11,9 @@ const MOUNT_SECONDS = 3.1;
 const SEAT = { x: 332, y: 235 };
 const FOOT_Y = 349;
 
-/** Where he floats while the page scrolls, as a share of the viewport height. */
-const HOLD_HEIGHT = 0.42;
+/** He floats down between these two heights before the final drop, as shares of the viewport height. */
+const FLOAT_FROM = 0.3;
+const FLOAT_TO = 0.6;
 
 export interface HeroLogoPlacement {
   /** Centre of the hero logo, in stage pixels. */
@@ -118,7 +119,7 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
 
   const info: SequenceInfo = {
     scale,
-    rider: [cx, height * HOLD_HEIGHT],
+    rider: [cx, height * FLOAT_TO],
     riderOnFoot: true,
     camelAngle: null,
     sinceLanding: frame.walkTime ?? 0,
@@ -128,11 +129,11 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
     // He slips off backwards, floats down on his back, then turns upright and lands on his feet.
     const from = ap(TR(hero.x, hero.y, 383, 290, 0, hero.scale), SEAT.x, SEAT.y);
     const toY = plan.peakY - (FOOT_Y - SEAT.y) * scale;
-    const holdY = height * (HOLD_HEIGHT + 0.1 * (fall - 0.28));
-    const floating = ss(0.06, 0.28, fall) * (1 - ss(0.74, 0.95, fall));
-    const drop = cl((fall - 0.7) / 0.3);
-    const x = lerp(from[0], cx, ss(0, 0.28, fall));
-    const y = lerp(lerp(from[1], holdY, ss(0, 0.28, fall)), toY, drop * drop * (1.6 - 0.6 * drop));
+    const floatY = height * lerp(FLOAT_FROM, FLOAT_TO, cl(fall / 0.8));
+    const floating = ss(0.03, 0.2, fall) * (1 - ss(0.72, 0.95, fall));
+    const drop = cl((fall - 0.62) / 0.38);
+    const x = lerp(from[0], cx, ss(0, 0.22, fall));
+    const y = lerp(lerp(from[1], floatY, ss(0, 0.22, fall)), toY, drop * drop * (1.6 - 0.6 * drop));
     riderPose.seat = 1 - ss(0, 0.06, fall);
     riderPose.tog = 1 - ss(0, 0.04, fall);
     riderPose.sprawl = floating;
@@ -145,7 +146,7 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
       SEAT.x,
       SEAT.y,
       floating * (-1.38 + 0.2 * Math.sin(fall * 15 + clock * 0.6)),
-      lerp(lerp(hero.scale, scale * 1.3, ss(0, 0.28, fall)), scale, ss(0.72, 1, fall))
+      lerp(lerp(hero.scale, scale * 1.3, ss(0, 0.22, fall)), scale, ss(0.72, 1, fall))
     );
     info.rider = [x, y];
     figures.rider(riderMatrix, riderPose);

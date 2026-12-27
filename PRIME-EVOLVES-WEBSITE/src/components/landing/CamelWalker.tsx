@@ -11,8 +11,8 @@ import {
 const START_SCROLL_Y = 12;
 const RESET_SCROLL_Y = 8;
 /** Share of the story's scroll distance in which the man falls. */
-const FALL_SHARE = 0.38;
-const MAX_DPR = 2;
+const FALL_SHARE = 0.28;
+const MAX_DPR = 1.5;
 
 /** The hero logo picture shows 348 logo units of height. */
 const HERO_LOGO_UNITS = 348;
@@ -121,7 +121,7 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
 
       // Follow the scrollbar closely, with just enough smoothing to hide mouse wheel steps.
       const target = getScrollProgress();
-      progress += (target - progress) * (1 - Math.exp(-dt * 10));
+      progress += (target - progress) * (1 - Math.exp(-dt * 16));
       if (Math.abs(target - progress) < 0.0003) progress = target;
 
       render();
