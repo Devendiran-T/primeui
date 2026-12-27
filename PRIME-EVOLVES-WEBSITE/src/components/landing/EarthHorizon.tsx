@@ -2,6 +2,7 @@ import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useReducedMotion } from 'framer-motion';
+import { EarthRim, RIM_LAYER, updateRim } from './EarthRim';
 import { EarthShatter, getShatterProgress } from './earthShatter';
 
 const CAMERA_Z = 24;
@@ -87,6 +88,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
   const cloudsRef = useRef<THREE.Mesh>(null);
   const tempPitchQuat = useMemo(() => new THREE.Quaternion(), []);
   const tempYawQuat = useMemo(() => new THREE.Quaternion(), []);
+  const bufferSize = useMemo(() => new THREE.Vector2(), []);
   const initializedRef = useRef(false);
 
   const [colorMap, normalMap, specularMap, cloudsMap] = useLoader(THREE.TextureLoader, [
@@ -182,6 +184,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
   const shatterRef = useRef<EarthShatter | null>(null);
   const shatterStartedRef = useRef(false);
   const framesRef = useRef(0);
+  const rimRef = useRef<THREE.ShaderMaterial | null>(null);
   useEffect(
     () => () => {
       shatterRef.current?.dispose();
@@ -201,7 +204,11 @@ const EarthScene: React.FC<EarthSceneProps> = ({
     state.shatter += (target - state.shatter) * follow;
     if (Math.abs(target - state.shatter) < 0.0005) state.shatter = target;
 
+    root.gl.getDrawingBufferSize(bufferSize);
+    const rimFade = rimRef.current ? updateRim(rimRef.current, bufferSize.y, state.shatter) : 0;
+
     if (state.shatter <= 0) {
+      root.camera.layers.enable(RIM_LAYER);
       root.gl.render(root.scene, root.camera);
       framesRef.current += 1;
       if (stage && framesRef.current === 90) {
@@ -213,7 +220,16 @@ const EarthScene: React.FC<EarthSceneProps> = ({
     } else {
       shatterRef.current ??= new EarthShatter();
       const { width, height } = root.size;
+      root.camera.layers.set(0);
       shatterRef.current.render(root.gl, root.scene, root.camera, width, height, state.shatter);
+      if (rimFade > 0) {
+        // The glow stays in place on top of the first cracks and goes out
+        root.camera.layers.set(RIM_LAYER);
+        root.gl.autoClear = false;
+        root.gl.render(root.scene, root.camera);
+        root.gl.autoClear = true;
+        root.camera.layers.set(0);
+      }
     }
   }, 1);
 
@@ -228,7 +244,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
         <group ref={globeGroupRef}>
           {/* High-Resolution 4K Earth Surface */}
           <mesh>
-            <sphereGeometry args={[1, 64, 64]} />
+            <sphereGeometry args={[1, 192, 128]} />
             <meshPhongMaterial
               map={colorMap}
               normalMap={normalMap}
@@ -241,7 +257,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
 
           {/* Minimal, Subtle Cloud Layer — discards light haze via alphaTest so all 7 continents remain crisp */}
           <mesh ref={cloudsRef}>
-            <sphereGeometry args={[1.003, 48, 48]} />
+            <sphereGeometry args={[1.003, 128, 96]} />
             <meshPhongMaterial
               map={cloudsMap}
               alphaMap={cloudsMap}
@@ -253,6 +269,7 @@ const EarthScene: React.FC<EarthSceneProps> = ({
             />
           </mesh>
         </group>
+        <EarthRim materialRef={rimRef} />
       </group>
     </>
   );
