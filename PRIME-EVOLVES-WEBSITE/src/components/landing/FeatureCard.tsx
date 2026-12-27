@@ -24,7 +24,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({ item, onSelect }) => {
       type="button"
       onClick={() => onSelect(item)}
       aria-label={`${item.code}: ${item.title} — ${item.description}`}
-      className="feature-card-surface group pointer-events-auto relative flex min-h-[118px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B44CFF] sm:min-h-[126px]"
+      className="feature-card-surface group pointer-events-auto relative flex h-full min-h-[118px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B44CFF] sm:min-h-[126px]"
     >
       <div className="flex w-full items-center justify-between gap-2">
         <span className="text-[10px] font-medium tracking-[0.14em] text-[#C9B8E8] uppercase">

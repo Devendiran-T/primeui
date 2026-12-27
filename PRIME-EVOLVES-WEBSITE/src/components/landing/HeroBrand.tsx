@@ -1,23 +1,40 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { PrimeLogo } from '../common/PrimeLogo';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 export const HeroBrand: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const scrollOpacity = useTransform(scrollY, [0, 380], [1, prefersReducedMotion ? 1 : 0]);
+  const scrollYShift = useTransform(scrollY, [0, 380], [0, prefersReducedMotion ? 0 : -48]);
+  const scrollScale = useTransform(scrollY, [0, 380], [1, prefersReducedMotion ? 1 : 0.94]);
+  // Hero rider detaches cleanly at scrollY=12px (handed off to falling rider in CamelWalker)
+  const heroRiderOpacity = useTransform(scrollY, [0, 10, 16], [1, 1, prefersReducedMotion ? 1 : 0]);
 
   return (
-    <section
+    <motion.section
       aria-label="Prime Evolves Brand Hero"
-      className="relative z-20 mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-3 pb-4 text-center sm:pt-5 sm:pb-6"
+      style={{ opacity: scrollOpacity, y: scrollYShift, scale: scrollScale }}
+      className="relative z-20 mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-3 pb-4 text-center will-change-transform sm:pt-4 sm:pb-5"
     >
-      {/* Floating 3D Neon Logo */}
+      {/* Large Camel Brand Logo above PRIME EVOLVES (split layers for seamless rider drop handoff) */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.85 }}
+        initial={{ opacity: 0, scale: 0.88 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: 0.12, ease: 'easeOut' }}
-        className={prefersReducedMotion ? '' : 'animate-float-logo'}
+        className={`relative inline-block ${prefersReducedMotion ? '' : 'animate-float-logo'}`}
       >
-        <PrimeLogo size={96} className="h-20 w-20 sm:h-[98px] sm:w-[98px]" />
+        <img
+          src="/assets/logo/camel-body-only.png"
+          alt="PRIME EVOLVES"
+          className="h-20 w-auto object-contain sm:h-24 lg:h-[104px]"
+        />
+        <motion.img
+          src="/assets/logo/camel-rider-only.png"
+          alt=""
+          aria-hidden="true"
+          style={{ opacity: heroRiderOpacity }}
+          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+        />
       </motion.div>
 
       {/* Main Title: PRIME (silver/white) + EVOLVES (neon purple) */}
@@ -51,6 +68,6 @@ export const HeroBrand: React.FC = () => {
           <span className="mx-1.5 text-[#B44CFF]">·</span> EVOLVE
         </p>
       </motion.div>
-    </section>
+    </motion.section>
   );
 };

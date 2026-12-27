@@ -85,14 +85,14 @@ const EarthScene: React.FC<EarthSceneProps> = ({
   const initializedRef = useRef(false);
 
   const [colorMap, normalMap, specularMap, cloudsMap] = useLoader(THREE.TextureLoader, [
-    '/assets/earth/earth_day_2048.jpg',
+    '/assets/earth/earth_day_4096.jpg',
     '/assets/earth/earth_normal_2048.jpg',
     '/assets/earth/earth_specular_2048.jpg',
     '/assets/earth/earth_clouds_2048.jpg',
   ]);
 
   useEffect(() => {
-    const maxAniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
+    const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
     colorMap.colorSpace = THREE.SRGBColorSpace;
 
     [colorMap, normalMap, specularMap, cloudsMap].forEach((tex) => {
@@ -104,8 +104,8 @@ const EarthScene: React.FC<EarthSceneProps> = ({
     });
   }, [gl, colorMap, normalMap, specularMap, cloudsMap]);
 
-  const normalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
-  const specularColor = useMemo(() => new THREE.Color('#1d4470'), []);
+  const normalScale = useMemo(() => new THREE.Vector2(1.05, 1.05), []);
+  const specularColor = useMemo(() => new THREE.Color('#163861'), []);
 
   const aspect = size.width / Math.max(1, size.height);
   const visibleHeight = 2 * Math.tan((CAMERA_FOV * Math.PI) / 360) * CAMERA_Z;
@@ -176,35 +176,36 @@ const EarthScene: React.FC<EarthSceneProps> = ({
 
   return (
     <>
-      {/* Balanced NASA-style daylight illumination: preserves crisp land & ocean detail without overexposure */}
-      <ambientLight intensity={0.28} color="#dbe6ff" />
-      <hemisphereLight args={['#cde0ff', '#070a14', 0.32]} />
-      <directionalLight position={[10, 8, 14]} intensity={2.2} color="#fff9f0" />
+      {/* Balanced NASA-style daylight illumination: highlights crisp continents, coastlines & blue oceans */}
+      <ambientLight intensity={0.46} color="#e2ecff" />
+      <hemisphereLight args={['#d8e8ff', '#090e1c', 0.48]} />
+      <directionalLight position={[6, 12, 14]} intensity={2.5} color="#fffaf2" />
 
       <group position={[0, earthY, 0]} scale={earthRadius}>
         <group ref={globeGroupRef}>
-          {/* High-Resolution 2K Earth Surface */}
+          {/* High-Resolution 4K Earth Surface */}
           <mesh>
-            <sphereGeometry args={[1, 64, 64]} />
+            <sphereGeometry args={[1, 128, 128]} />
             <meshPhongMaterial
               map={colorMap}
               normalMap={normalMap}
               normalScale={normalScale}
               specularMap={specularMap}
               specular={specularColor}
-              shininess={14}
+              shininess={10}
             />
           </mesh>
 
-          {/* Subtle Transparent 2K Cloud Layer keeping continents crisp underneath */}
+          {/* Minimal, Subtle Cloud Layer — discards light haze via alphaTest so all 7 continents remain crisp */}
           <mesh ref={cloudsRef}>
-            <sphereGeometry args={[1.003, 48, 48]} />
+            <sphereGeometry args={[1.003, 64, 64]} />
             <meshPhongMaterial
               map={cloudsMap}
               alphaMap={cloudsMap}
+              alphaTest={0.22}
               color="#f4f8ff"
               transparent
-              opacity={0.34}
+              opacity={0.07}
               depthWrite={false}
             />
           </mesh>
@@ -446,12 +447,13 @@ export const EarthHorizon: React.FC = () => {
           frameloop={isTabVisible ? 'always' : 'never'}
           camera={{ position: [0, 0, CAMERA_Z], fov: CAMERA_FOV, near: 0.1, far: 120 }}
           dpr={[1, 1.5]}
+          resize={{ scroll: false }}
           gl={{
             alpha: true,
             antialias: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.0,
+            toneMappingExposure: 1.12,
           }}
           style={{ background: 'transparent' }}
         >

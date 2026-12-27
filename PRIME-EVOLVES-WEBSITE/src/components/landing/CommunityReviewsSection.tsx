@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, MessageSquarePlus, ShieldCheck, Star, X } from 'lucide-react';
-import {
-  reviewApi,
-  type CommunityReview,
-  type ReviewStats,
-} from '../../services/reviewApi';
+import { Reveal } from '../common/Reveal';
+import { ScrollCard } from '../common/ScrollCard';
+import { SectionScrollStage } from '../common/SectionScrollStage';
+import { reviewApi, type CommunityReview, type ReviewStats } from '../../services/reviewApi';
 
 const EMPTY_STATS: ReviewStats = {
   totalApproved: 0,
@@ -168,9 +167,12 @@ export const CommunityReviewsSection: React.FC = () => {
       aria-label="Community Reviews"
       className="relative z-20 w-full py-4 sm:py-5"
     >
-      <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8">
+      <SectionScrollStage className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8">
+        {/* Section divider: separates the closing section from the one above */}
+        <div className="section-divider mb-6 sm:mb-8" aria-hidden="true" />
+
         {/* Introduction */}
-        <div className="mb-4 text-center">
+        <Reveal once={false} scale blurReveal className="mb-4 text-center">
           <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-400">
             COMMUNITY REVIEWS
           </div>
@@ -181,98 +183,103 @@ export const CommunityReviewsSection: React.FC = () => {
             Discover what our community thinks about PRIME EVOLVES. Explore genuine experiences,
             share your feedback and help us build a better trading platform together.
           </p>
-        </div>
+        </Reveal>
 
         {/* Overall Rating Dashboard (Left) + Share Your Experience Card (Right) */}
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:items-stretch lg:gap-4">
           {/* Overall Rating Dashboard */}
-          <div
-            className="flex flex-col justify-center rounded-2xl p-3.5 sm:p-4 lg:col-span-7"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(28, 12, 56, 0.78) 0%, rgba(16, 8, 36, 0.86) 55%, rgba(35, 13, 65, 0.8) 100%)',
-              border: '1px solid rgba(155, 70, 255, 0.42)',
-              boxShadow: '0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(139, 32, 255, 0.14)',
-            }}
-          >
-            {stats.totalApproved > 0 ? (
-              <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
-                <div className="text-center sm:col-span-5 sm:text-left">
-                  <div className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                    {stats.averageRating.toFixed(1)}{' '}
-                    <span className="text-base font-semibold text-purple-300/80">/ 5.0</span>
+          <Reveal once={false} perspective3d direction="left" className="lg:col-span-7">
+            <div
+              className="flex h-full flex-col justify-center rounded-2xl p-3.5 sm:p-4"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(28, 12, 56, 0.78) 0%, rgba(16, 8, 36, 0.86) 55%, rgba(35, 13, 65, 0.8) 100%)',
+                border: '1px solid rgba(155, 70, 255, 0.42)',
+                boxShadow: '0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(139, 32, 255, 0.14)',
+              }}
+            >
+              {stats.totalApproved > 0 ? (
+                <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
+                  <div className="text-center sm:col-span-5 sm:text-left">
+                    <div className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                      {stats.averageRating.toFixed(1)}{' '}
+                      <span className="text-base font-semibold text-purple-300/80">/ 5.0</span>
+                    </div>
+                    <div className="mt-1 flex justify-center sm:justify-start">
+                      <StarRow rating={stats.averageRating} sizeClass="h-4 w-4" />
+                    </div>
+                    <p className="mt-1 text-xs text-gray-300">
+                      Based on{' '}
+                      <span className="font-semibold text-white">{stats.totalApproved}</span>{' '}
+                      approved {stats.totalApproved === 1 ? 'review' : 'reviews'}.
+                    </p>
                   </div>
-                  <div className="mt-1 flex justify-center sm:justify-start">
-                    <StarRow rating={stats.averageRating} sizeClass="h-4 w-4" />
+
+                  <div className="space-y-1 sm:col-span-7">
+                    {stats.distribution.map((row) => (
+                      <div key={row.stars} className="flex items-center gap-2 text-[11px]">
+                        <span className="w-8 shrink-0 font-medium text-purple-200">
+                          {row.stars} ★
+                        </span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-purple-950/80">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#8B20FF] to-[#D79EFF] transition-all duration-500"
+                            style={{ width: `${row.percentage}%` }}
+                          />
+                        </div>
+                        <span className="w-6 shrink-0 text-right text-gray-300">{row.count}</span>
+                      </div>
+                    ))}
                   </div>
-                  <p className="mt-1 text-xs text-gray-300">
-                    Based on <span className="font-semibold text-white">{stats.totalApproved}</span>{' '}
-                    approved {stats.totalApproved === 1 ? 'review' : 'reviews'}.
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center sm:items-start sm:text-left">
+                  <div className="mb-1 flex items-center gap-2">
+                    <StarRow rating={0} sizeClass="h-4 w-4" />
+                    <span className="text-sm font-semibold text-purple-200">No Ratings Yet</span>
+                  </div>
+                  <p className="text-xs leading-snug text-gray-300">
+                    Ratings and distribution bars will appear automatically once approved community
+                    reviews are published.
                   </p>
                 </div>
-
-                <div className="space-y-1 sm:col-span-7">
-                  {stats.distribution.map((row) => (
-                    <div key={row.stars} className="flex items-center gap-2 text-[11px]">
-                      <span className="w-8 shrink-0 font-medium text-purple-200">
-                        {row.stars} ★
-                      </span>
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-purple-950/80">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#8B20FF] to-[#D79EFF] transition-all duration-500"
-                          style={{ width: `${row.percentage}%` }}
-                        />
-                      </div>
-                      <span className="w-6 shrink-0 text-right text-gray-300">{row.count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center text-center sm:items-start sm:text-left">
-                <div className="mb-1 flex items-center gap-2">
-                  <StarRow rating={0} sizeClass="h-4 w-4" />
-                  <span className="text-sm font-semibold text-purple-200">No Ratings Yet</span>
-                </div>
-                <p className="text-xs leading-snug text-gray-300">
-                  Ratings and distribution bars will appear automatically once approved community
-                  reviews are published.
-                </p>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </Reveal>
 
           {/* Share Your Experience Card */}
-          <div
-            className="flex flex-col justify-between rounded-2xl p-3.5 sm:p-4 lg:col-span-5"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(45, 16, 88, 0.72) 0%, rgba(18, 8, 40, 0.86) 100%)',
-              border: '1px solid rgba(155, 70, 255, 0.5)',
-              boxShadow: '0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(139, 32, 255, 0.16)',
-            }}
-          >
-            <div>
-              <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-purple-300">
-                SHARE YOUR EXPERIENCE
+          <Reveal once={false} perspective3d direction="right" className="lg:col-span-5" delay={0.12}>
+            <div
+              className="flex h-full flex-col justify-between rounded-2xl p-3.5 sm:p-4"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(45, 16, 88, 0.72) 0%, rgba(18, 8, 40, 0.86) 100%)',
+                border: '1px solid rgba(155, 70, 255, 0.5)',
+                boxShadow: '0 8px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(139, 32, 255, 0.16)',
+              }}
+            >
+              <div>
+                <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-purple-300">
+                  SHARE YOUR EXPERIENCE
+                </div>
+                <p className="text-xs leading-snug text-gray-200 sm:text-[13px]">
+                  Your feedback matters. Share your experience with PRIME EVOLVES and help others
+                  understand our platform.
+                </p>
               </div>
-              <p className="text-xs leading-snug text-gray-200 sm:text-[13px]">
-                Your feedback matters. Share your experience with PRIME EVOLVES and help others
-                understand our platform.
-              </p>
-            </div>
 
-            <div className="mt-2.5">
-              <button
-                type="button"
-                onClick={openModal}
-                className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase shadow-[0_0_16px_rgba(139,32,255,0.45)] transition-colors hover:bg-purple-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D79EFF]"
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                WRITE A REVIEW
-              </button>
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="cta-premium inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase shadow-[0_0_16px_rgba(139,32,255,0.45)] hover:bg-purple-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D79EFF]"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  WRITE A REVIEW
+                </button>
+              </div>
             </div>
-          </div>
+          </Reveal>
         </div>
 
         {/* Error state */}
@@ -295,7 +302,7 @@ export const CommunityReviewsSection: React.FC = () => {
         ) : reviews.length > 0 ? (
           <>
             <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((review) => {
+              {reviews.map((review, index) => {
                 const isLong = review.content.length > READ_MORE_THRESHOLD;
                 const isExpanded = Boolean(expandedIds[review.id]);
                 const visibleText =
@@ -303,64 +310,77 @@ export const CommunityReviewsSection: React.FC = () => {
                     ? `${review.content.slice(0, READ_MORE_THRESHOLD).trimEnd()}...`
                     : review.content;
 
+                const col = index % 3;
+                const fromX = col === 0 ? -160 : col === 2 ? 160 : 0;
+                const fromRotateY = col === 0 ? 24 : col === 2 ? -24 : 0;
+
                 return (
-                  <article
+                  <ScrollCard
                     key={review.id}
-                    className="flex h-full flex-col justify-between rounded-2xl p-4"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.76) 100%)',
-                      border: '1px solid rgba(155, 70, 255, 0.38)',
-                      boxShadow:
-                        '0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(139, 32, 255, 0.12)',
-                    }}
+                    index={index}
+                    fromX={fromX}
+                    fromY={75}
+                    fromRotateY={fromRotateY}
+                    fromRotateX={16}
+                    fromScale={0.68}
                   >
-                    <div>
-                      <div className="mb-2 flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-xs font-semibold text-white sm:text-sm">
-                              {review.display_name}
-                            </span>
-                            {review.is_verified && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                                Verified
+                    <article
+                      className="flex h-full flex-col justify-between rounded-2xl p-4"
+                      style={{
+                        background:
+                          'linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.76) 100%)',
+                        border: '1px solid rgba(155, 70, 255, 0.38)',
+                        boxShadow:
+                          '0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(139, 32, 255, 0.12)',
+                      }}
+                    >
+                      <div>
+                        <div className="mb-2 flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-xs font-semibold text-white sm:text-sm">
+                                {review.display_name}
                               </span>
-                            )}
+                              {review.is_verified && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                                  Verified
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5">
+                              <StarRow rating={review.rating} sizeClass="h-3.5 w-3.5" />
+                            </div>
                           </div>
-                          <div className="mt-0.5">
-                            <StarRow rating={review.rating} sizeClass="h-3.5 w-3.5" />
-                          </div>
+
+                          <time
+                            dateTime={review.created_at}
+                            className="shrink-0 text-[10px] text-purple-200/75"
+                          >
+                            {formatReviewDate(review.created_at)}
+                          </time>
                         </div>
 
-                        <time
-                          dateTime={review.created_at}
-                          className="shrink-0 text-[10px] text-purple-200/75"
-                        >
-                          {formatReviewDate(review.created_at)}
-                        </time>
+                        {review.title && (
+                          <h3 className="mb-1 text-xs font-bold text-white sm:text-[13px]">
+                            {review.title}
+                          </h3>
+                        )}
+
+                        <p className="text-xs leading-snug text-gray-200">{visibleText}</p>
+
+                        {isLong && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(review.id)}
+                            className="mt-1.5 text-[11px] font-semibold text-purple-300 hover:text-purple-200"
+                          >
+                            {isExpanded ? 'Read Less' : 'Read More'}
+                          </button>
+                        )}
                       </div>
-
-                      {review.title && (
-                        <h3 className="mb-1 text-xs font-bold text-white sm:text-[13px]">
-                          {review.title}
-                        </h3>
-                      )}
-
-                      <p className="text-xs leading-snug text-gray-200">{visibleText}</p>
-
-                      {isLong && (
-                        <button
-                          type="button"
-                          onClick={() => toggleExpand(review.id)}
-                          className="mt-1.5 text-[11px] font-semibold text-purple-300 hover:text-purple-200"
-                        >
-                          {isExpanded ? 'Read Less' : 'Read More'}
-                        </button>
-                      )}
-                    </div>
-                  </article>
+                    </article>
+                  </ScrollCard>
                 );
               })}
             </div>
@@ -379,7 +399,7 @@ export const CommunityReviewsSection: React.FC = () => {
             )}
           </>
         ) : null}
-      </div>
+      </SectionScrollStage>
 
       {/* Write a Review Modal */}
       {isModalOpen && (

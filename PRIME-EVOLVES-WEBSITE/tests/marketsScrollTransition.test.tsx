@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HomePage } from '../src/pages/HomePage';
 import { AuthProvider } from '../src/context/AuthContext';
+
+beforeAll(() => {
+  if (typeof globalThis.IntersectionObserver === 'undefined') {
+    globalThis.IntersectionObserver = class IntersectionObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+  }
+});
 
 vi.mock('../src/components/landing/EarthHorizon', () => ({
   EarthHorizon: () => <div data-testid="mock-earth-horizon" />,
@@ -21,8 +31,20 @@ vi.mock('../src/services/authApi', () => ({
   },
 }));
 
-describe('PRIME EVOLVES PRD 04 — Markets Scroll Transformation & Broker Selection', () => {
-  it('renders the initial four feature cards, Prime Assistant search bar, and four broker placeholders', () => {
+vi.mock('../src/services/assistantApi', () => ({
+  assistantApi: {
+    chat: vi.fn().mockResolvedValue({
+      reply: 'In binary trading, CALL predicts price above entry at expiry.',
+      mode: 'knowledge_base',
+      liveAiConfigured: false,
+      sources: ['Binary Trading Academy'],
+    }),
+    getPublicBrokers: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+describe('PRIME EVOLVES — Markets Page Sections & Broker Placeholders', () => {
+  it('renders the initial four feature cards, interactive Prime Assistant, and four broker slots', async () => {
     render(
       <MemoryRouter initialEntries={['/markets']}>
         <AuthProvider>
@@ -42,15 +64,26 @@ describe('PRIME EVOLVES PRD 04 — Markets Scroll Transformation & Broker Select
     ) as HTMLInputElement;
     expect(searchInput).toBeTruthy();
 
-    fireEvent.change(searchInput, { target: { value: 'Compare broker spreads' } });
+    fireEvent.change(searchInput, { target: { value: 'Explain CALL and PUT' } });
     fireEvent.submit(searchInput.closest('form')!);
-    expect(
-      screen.getByText(/Prime Assistant AI backend is not connected yet/i)
-    ).toBeTruthy();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/In binary trading, CALL predicts price above entry at expiry\./i)
+      ).toBeTruthy();
+    });
 
     expect(screen.getByText('BROKER 01')).toBeTruthy();
     expect(screen.getByText('BROKER 02')).toBeTruthy();
     expect(screen.getByText('BROKER 03')).toBeTruthy();
     expect(screen.getByText('BROKER 04')).toBeTruthy();
-  });
+
+    expect(screen.getByText('Join Our Official Community')).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Connect with the PRIME EVOLVES community, explore binary trading insights, share market analysis, and grow together with fellow traders\./i
+      )
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Join Community/i })).toBeTruthy();
+  }, 15000);
 });

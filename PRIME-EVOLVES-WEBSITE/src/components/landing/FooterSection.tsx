@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { PrimeLogo } from '../common/PrimeLogo';
+import { Reveal } from '../common/Reveal';
 
 interface FooterLinkItem {
   label: string;
@@ -64,7 +65,8 @@ export const FooterSection: React.FC = () => {
     if (to === '/#community-reviews') {
       const el = document.getElementById('community-reviews');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
       }
     }
   };
@@ -78,7 +80,7 @@ export const FooterSection: React.FC = () => {
         {/* Top Area: Brand + 4 Navigation Columns */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Brand Area */}
-          <div className="lg:col-span-4">
+          <Reveal once={false} direction="left" className="lg:col-span-4">
             <Link
               to="/"
               className="inline-flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B44CFF]"
@@ -115,12 +117,12 @@ export const FooterSection: React.FC = () => {
                 ))}
               </div>
             )}
-          </div>
+          </Reveal>
 
           {/* Four Navigation Columns */}
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4 lg:col-span-8">
-            {FOOTER_COLUMNS.map((column) => (
-              <div key={column.title}>
+            {FOOTER_COLUMNS.map((column, colIdx) => (
+              <Reveal key={column.title} once={false} delay={0.05 * colIdx}>
                 <h3 className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-purple-300">
                   {column.title}
                 </h3>
@@ -137,7 +139,7 @@ export const FooterSection: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>

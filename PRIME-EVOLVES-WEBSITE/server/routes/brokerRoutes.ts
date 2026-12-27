@@ -169,3 +169,27 @@ export function createBrokerRouter(
 
   return router;
 }
+
+/**
+ * Public read-only broker listing (`/api/v1/brokers`) exposing only enabled
+ * brokers and non-sensitive metadata for the landing/markets page.
+ */
+export function createPublicBrokerRouter(brokerService: BrokerService): Router {
+  const router = Router();
+
+  router.get('/', (_req: Request, res: Response) => {
+    const { brokers: allBrokers } = brokerService.listBrokers();
+    const brokers = allBrokers
+      .filter((b) => b.status === 'Active')
+      .map((b) => ({
+        id: String(b.id),
+        code: String(b.code),
+        display_name: String(b.display_name),
+        supported_markets: String(b.supported_markets ?? ''),
+        status: String(b.status),
+      }));
+    res.json({ brokers });
+  });
+
+  return router;
+}

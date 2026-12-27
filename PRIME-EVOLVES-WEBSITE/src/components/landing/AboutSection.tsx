@@ -1,6 +1,9 @@
 import React from 'react';
 import { Brain, Globe2, GraduationCap, MessageSquare } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
+import { Reveal } from '../common/Reveal';
+import { ScrollCard } from '../common/ScrollCard';
+import { SectionScrollStage } from '../common/SectionScrollStage';
 
 interface FeatureBlock {
   id: string;
@@ -62,123 +65,129 @@ const FEATURE_BLOCKS: FeatureBlock[] = [
   },
 ];
 
-export const AboutSection: React.FC = () => {
-  const prefersReducedMotion = Boolean(useReducedMotion());
+// Played by the surrounding Reveal: the icon settles first, then the supporting text follows.
+const ICON_VARIANTS: Variants = {
+  hidden: { opacity: 0, scale: 0.85 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.45, delay: 0.15, ease: 'easeOut' } },
+};
+const TEXT_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.45, delay: 0.25, ease: 'easeOut' } },
+};
 
+export const AboutSection: React.FC = () => {
   return (
     <section className="relative z-20 w-full py-12 sm:py-16 lg:py-20">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+      <SectionScrollStage className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.6 }}
-          className="mb-8 text-center sm:mb-12 lg:mb-16"
-        >
-          <div className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-purple-400 sm:text-sm">
+        <div className="mb-8 text-center sm:mb-12 lg:mb-16">
+          <Reveal once={false} className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-purple-400 sm:text-sm">
             ABOUT PRIME EVOLVES
-          </div>
-          <h2 className="mb-4 text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
-            Trade. Analyse. Evolve.
-          </h2>
-          <p className="mx-auto max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base lg:text-lg">
-            PRIME EVOLVES is a modern binary trading platform designed to bring trading tools,
-            market insights, AI-powered assistance and educational resources together in one place.
-          </p>
-          <p className="mx-auto mt-3 max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
-            Our platform helps users explore market movements, understand trading concepts and
-            access a structured binary trading experience through an intuitive interface.
-          </p>
-        </motion.div>
+          </Reveal>
+          <Reveal once={false} scale blurReveal className="mb-4" delay={0.08}>
+            <h2 className="text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
+              Trade. Analyse. Evolve.
+            </h2>
+          </Reveal>
+          <Reveal once={false} delay={0.16}>
+            <p className="mx-auto max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base lg:text-lg">
+              PRIME EVOLVES is a modern binary trading platform designed to bring trading tools,
+              market insights, AI-powered assistance and educational resources together in one
+              place.
+            </p>
+          </Reveal>
+          <Reveal once={false} className="mt-3" delay={0.24}>
+            <p className="mx-auto max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
+              Our platform helps users explore market movements, understand trading concepts and
+              access a structured binary trading experience through an intuitive interface.
+            </p>
+          </Reveal>
+        </div>
 
-        {/* Feature Blocks Grid - Compact 2x2 */}
+        {/* Feature Blocks Grid - Compact 2x2 with 3D Scroll Convergence */}
         <div className="mx-auto grid max-w-[820px] grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
           {FEATURE_BLOCKS.map((feature, index) => {
             const Icon = feature.icon;
+            const isLeft = index % 2 === 0;
+            const isTop = index < 2;
             return (
-              <motion.div
+              <ScrollCard
                 key={feature.id}
-                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="group relative flex h-full flex-col overflow-hidden rounded-2xl p-4 backdrop-blur-sm transition-all duration-300 hover:scale-[1.01] sm:p-5"
-                style={{
-                  background:
-                    'linear-gradient(135deg, rgba(28, 12, 56, 0.72) 0%, rgba(16, 8, 36, 0.82) 55%, rgba(35, 13, 65, 0.75) 100%)',
-                  border: '1px solid rgba(155, 70, 255, 0.4)',
-                  boxShadow:
-                    '0 8px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.15)',
-                }}
+                index={index}
+                fromX={isLeft ? -185 : 185}
+                fromY={isTop ? -40 : 80}
+                fromRotateY={isLeft ? 26 : -26}
+                fromRotateX={isTop ? 16 : -14}
+                fromScale={0.66}
               >
-                {/* Header: Icon + Title */}
-                <div className="mb-2 flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 transition-transform duration-300 group-hover:scale-105">
-                    <Icon className="h-5 w-5 text-purple-400" strokeWidth={1.6} />
-                  </div>
-                  <h3 className="text-base font-bold text-white sm:text-lg">
-                    {feature.title}
-                  </h3>
-                </div>
-
-                {/* Description */}
-                <p className="mb-3 text-xs leading-snug text-gray-300 sm:text-[13px]">
-                  {feature.description}
-                </p>
-
-                {/* Highlights */}
-                <ul className="space-y-1.5">
-                  {feature.highlights.map((highlight, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2 text-xs text-gray-400"
-                    >
-                      <svg
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>{highlight}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Hover glow effect */}
                 <div
-                  className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl p-4 backdrop-blur-sm transition-[scale] duration-300 hover:scale-[1.01] motion-reduce:hover:scale-100 sm:p-5"
                   style={{
                     background:
-                      'radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.15) 0%, transparent 60%)',
+                      'linear-gradient(135deg, rgba(28, 12, 56, 0.72) 0%, rgba(16, 8, 36, 0.82) 55%, rgba(35, 13, 65, 0.75) 100%)',
+                    border: '1px solid rgba(155, 70, 255, 0.4)',
+                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.15)',
                   }}
-                />
-              </motion.div>
+                >
+                  {/* Header: Icon + Title */}
+                  <div className="mb-2 flex items-center gap-3">
+                    <motion.div className="shrink-0" variants={ICON_VARIANTS}>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 transition-transform duration-300 group-hover:scale-105">
+                        <Icon className="h-5 w-5 text-purple-400" strokeWidth={1.6} />
+                      </div>
+                    </motion.div>
+                    <h3 className="text-base font-bold text-white sm:text-lg">{feature.title}</h3>
+                  </div>
+
+                  {/* Description */}
+                  <p className="mb-3 text-xs leading-snug text-gray-300 sm:text-[13px]">
+                    {feature.description}
+                  </p>
+
+                  {/* Highlights */}
+                  <motion.ul className="space-y-1.5" variants={TEXT_VARIANTS}>
+                    {feature.highlights.map((highlight, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs text-gray-400">
+                        <svg
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-400"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </motion.ul>
+
+                  {/* Hover glow effect */}
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.15) 0%, transparent 60%)',
+                    }}
+                  />
+                </div>
+              </ScrollCard>
             );
           })}
         </div>
 
         {/* Risk Awareness Message */}
-        <motion.div
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-8 text-center"
-        >
+        <Reveal once={false} className="mt-8 text-center">
           <p className="text-xs text-gray-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] sm:text-sm">
             Trading involves risk. Educational resources and tools are provided for informational
             purposes. Always understand the risks before trading.
           </p>
-        </motion.div>
-      </div>
+        </Reveal>
+      </SectionScrollStage>
     </section>
   );
 };

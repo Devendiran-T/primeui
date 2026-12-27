@@ -81,6 +81,39 @@
     inset 0 1px 0 rgba(235, 205, 255, 0.32);
 }
 
+/* Call-to-action buttons: gentle lift and glow */
+.cta-premium {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.cta-premium:hover,
+.cta-premium:focus-visible {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(155, 70, 255, 0.6);
+}
+
+.cta-premium:active {
+  transform: translateY(0);
+}
+
+/* Hairline between homepage sections, matching the hero divider */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(139, 32, 255, 0.3) 20%,
+    rgba(190, 110, 255, 0.7) 50%,
+    rgba(139, 32, 255, 0.3) 80%,
+    transparent 100%
+  );
+}
+
 /* Starfield twinkle animations */
 @keyframes twinkle-slow {
   0%,
@@ -150,5 +183,13 @@
   .animate-float-logo,
   .animate-nebula {
     animation: none !important;
+  }
+
+  .cta-premium,
+  .cta-premium:hover,
+  .cta-premium:focus-visible,
+  .feature-card-surface:hover,
+  .feature-card-surface:focus-visible {
+    transform: none;
   }
 }

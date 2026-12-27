@@ -4,7 +4,9 @@ import { MarketTicker } from '../components/landing/MarketTicker';
 import { Navbar } from '../components/landing/Navbar';
 import { FeatureCards } from '../components/landing/FeatureCards';
 import { EarthHorizon } from '../components/landing/EarthHorizon';
+import { EarthParallax } from '../components/landing/EarthParallax';
 import { CamelWalker } from '../components/landing/CamelWalker';
+import { ForegroundSparks } from '../components/landing/ForegroundSparks';
 import { BrokerSection } from '../components/landing/BrokerSection';
 import { AboutSection } from '../components/landing/AboutSection';
 import { CommunityReviewsSection } from '../components/landing/CommunityReviewsSection';
@@ -22,14 +24,17 @@ export const HomePage: React.FC = () => {
       {/* Main Navigation Bar (~70px) */}
       <Navbar />
 
-      {/* 3D Earth Horizon - z-10 */}
-      <EarthHorizon />
+      {/* 3D Earth Horizon + Walking Camel sharing EarthParallax scroll frame */}
+      <EarthParallax>
+        <EarthHorizon />
+        <CamelWalker />
+      </EarthParallax>
 
-      {/* Transparent Walking Camel & Rider along bottom - z-15 */}
-      <CamelWalker />
+      {/* Electric-Purple Foreground Sparks above Earth, Camel, and Content */}
+      <ForegroundSparks />
 
       {/* SECTION 01: Global Markets - Hero Centerpiece + 4 Feature Cards */}
-      <main className="pointer-events-none relative z-20 flex flex-1 flex-col">
+      <main className="pointer-events-none relative z-20 flex min-h-[calc(100svh-82px)] flex-col">
         <FeatureCards />
       </main>
 

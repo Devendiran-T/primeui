@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PrimeLogo } from '../common/PrimeLogo';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV_LINKS = [
@@ -78,9 +77,10 @@ export const Navbar: React.FC = () => {
           to="/"
           className="group flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B44CFF] rounded-lg px-1"
         >
-          <PrimeLogo
-            size={34}
-            className="transition-transform duration-300 group-hover:scale-105"
+          <img
+            src="/assets/logo/camel-logo.png"
+            alt="PRIME EVOLVES"
+            className="h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-9"
           />
           <span className="font-display text-sm font-bold tracking-[0.14em] text-white uppercase sm:text-[15px]">
             PRIME EVOLVES

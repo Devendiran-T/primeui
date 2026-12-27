@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 
 interface Star {
   id: number;
@@ -13,6 +13,15 @@ interface Star {
 
 export const GalaxyBackground: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const starYRaw = useTransform(scrollY, [0, 2600], [0, -190]);
+  const glowYRaw = useTransform(scrollY, [0, 2600], [0, 120]);
+  const nebulaScaleRaw = useTransform(scrollY, [0, 2600], [1, 1.16]);
+  const nebulaYRaw = useTransform(scrollY, [0, 2600], [0, -70]);
+  const starY = useSpring(starYRaw, { stiffness: 90, damping: 26, mass: 0.4 });
+  const glowY = useSpring(glowYRaw, { stiffness: 90, damping: 26, mass: 0.4 });
+  const nebulaScale = useSpring(nebulaScaleRaw, { stiffness: 80, damping: 26, mass: 0.4 });
+  const nebulaY = useSpring(nebulaYRaw, { stiffness: 80, damping: 26, mass: 0.4 });
 
   const stars = useMemo<Star[]>(() => {
     const colors = ['#FFFFFF', '#E6D4FF', '#B44CFF', '#8A6CFF', '#D7B5FF'];
@@ -37,6 +46,26 @@ export const GalaxyBackground: React.FC = () => {
     });
   }, []);
 
+  const orbs = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const s1 = Math.sin((i + 3) * 19.31) * 43758.5453;
+        const s2 = Math.sin((i + 7) * 53.17) * 43758.5453;
+        const rx = s1 - Math.floor(s1);
+        const ry = s2 - Math.floor(s2);
+        return {
+          id: i,
+          x: 6 + rx * 88,
+          y: 8 + ry * 78,
+          size: 8 + (i % 4) * 6,
+          duration: 7 + (i % 5) * 2.2,
+          delay: (i % 4) * 0.9,
+          color: i % 2 === 0 ? 'rgba(180, 76, 255, 0.32)' : 'rgba(124, 58, 237, 0.28)',
+        };
+      }),
+    []
+  );
+
   return (
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#03020A]"
@@ -47,7 +76,8 @@ export const GalaxyBackground: React.FC = () => {
         initial={{ opacity: 0 }}
         animate={{ opacity: 0.95 }}
         transition={{ duration: prefersReducedMotion ? 0 : 1.1, ease: 'easeOut' }}
-        className="absolute inset-0"
+        style={{ scale: nebulaScale, y: nebulaY }}
+        className="absolute inset-0 will-change-transform"
       >
         <img
           src="/assets/backgrounds/galaxy-bg.jpg"
@@ -61,16 +91,20 @@ export const GalaxyBackground: React.FC = () => {
       </motion.div>
 
       {/* Side electric-purple & blue-violet cosmic energy washes */}
-      <div
-        className="absolute inset-0"
+      <motion.div
+        className="absolute inset-0 will-change-transform"
         style={{
+          y: prefersReducedMotion ? 0 : glowY,
           background:
             'radial-gradient(ellipse 42% 55% at 6% 48%, rgba(139, 32, 255, 0.28) 0%, transparent 70%), radial-gradient(ellipse 42% 55% at 94% 46%, rgba(124, 34, 255, 0.28) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 50% 34%, rgba(100, 61, 255, 0.12) 0%, transparent 70%)',
         }}
       />
 
       {/* Twinkling starfield & cosmic particles */}
-      <div className="absolute inset-0">
+      <motion.div
+        className="absolute inset-0 will-change-transform"
+        style={{ y: prefersReducedMotion ? 0 : starY }}
+      >
         {stars.map((star, idx) => (
           <span
             key={star.id}
@@ -90,7 +124,40 @@ export const GalaxyBackground: React.FC = () => {
             }
           />
         ))}
-      </div>
+      </motion.div>
+
+      {/* Subtle floating cosmic bokeh particles */}
+      {!prefersReducedMotion && (
+        <motion.div
+          className="absolute inset-0 will-change-transform"
+          style={{ y: glowY }}
+        >
+          {orbs.map((orb) => (
+            <motion.span
+              key={orb.id}
+              className="absolute rounded-full"
+              style={{
+                left: `${orb.x}%`,
+                top: `${orb.y}%`,
+                width: `${orb.size}px`,
+                height: `${orb.size}px`,
+                background: `radial-gradient(circle, ${orb.color} 0%, transparent 72%)`,
+              }}
+              animate={{
+                y: [-14, 14, -14],
+                x: [-8, 8, -8],
+                opacity: [0.35, 0.85, 0.35],
+              }}
+              transition={{
+                duration: orb.duration,
+                delay: orb.delay,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
+        </motion.div>
+      )}
 
       {/* Subtle vignette to preserve deep space contrast */}
       <div
