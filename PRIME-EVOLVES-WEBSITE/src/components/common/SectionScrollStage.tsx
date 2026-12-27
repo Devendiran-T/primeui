@@ -20,6 +20,10 @@ interface SectionScrollStageProps {
   runwayClassName?: string;
   /** Disable sticky pinning (e.g. for compact footer) while still providing scroll progress. */
   pinned?: boolean;
+  /** Also hold the section still on phones. Its content should fit on one phone screen. */
+  pinOnMobile?: boolean;
+  /** Position and size of the held stage. */
+  stageClassName?: string;
 }
 
 /**
@@ -33,11 +37,13 @@ export const SectionScrollStage: React.FC<SectionScrollStageProps> = ({
   className = '',
   runwayClassName = 'md:min-h-[155vh]',
   pinned = true,
+  pinOnMobile = false,
+  stageClassName = 'top-[74px] min-h-[calc(100vh-84px)] py-4',
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const tier = useMotionTier();
   const isMobile = tier === 'lite';
-  const isPinned = pinned && !isMobile;
+  const isPinned = pinned && (!isMobile || pinOnMobile);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -80,7 +86,7 @@ export const SectionScrollStage: React.FC<SectionScrollStageProps> = ({
         <div
           className={
             isPinned
-              ? 'sticky top-[74px] flex min-h-[calc(100vh-84px)] w-full flex-col justify-center overflow-x-clip py-4'
+              ? `sticky flex w-full flex-col justify-center overflow-x-clip ${stageClassName}`
               : 'relative w-full'
           }
         >
