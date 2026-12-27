@@ -66,6 +66,29 @@ export const ScrollParticles: React.FC = () => {
       count = width < 768 ? 70 : 130;
     };
 
+    // Elements marked with data-particles-behind, such as photos, stay free of lights
+    let covered = '';
+    const clearCovered = () => {
+      covered = '';
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#000';
+      document.querySelectorAll<HTMLElement>('[data-particles-behind]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > height || r.width === 0) return;
+        covered += `${r.left.toFixed(1)},${r.top.toFixed(1)},${r.width.toFixed(1)};`;
+        ctx.beginPath();
+        ctx.roundRect(
+          r.left,
+          r.top,
+          r.width,
+          r.height,
+          parseFloat(getComputedStyle(el).borderRadius) || 0
+        );
+        ctx.fill();
+      });
+    };
+
     const render = () => {
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
@@ -100,6 +123,7 @@ export const ScrollParticles: React.FC = () => {
         ctx.globalAlpha = p.alpha;
         ctx.drawImage(sprite, p.x - p.radius, p.y - p.radius, p.radius * 2, p.radius * 2);
       }
+      clearCovered();
     };
 
     const tick = (now: number) => {
@@ -113,8 +137,10 @@ export const ScrollParticles: React.FC = () => {
       const settled = Math.abs(target - scrolled) < 0.0002;
       if (settled) scrolled = target;
       speed = settled ? 0 : (scrolled - before) / dt;
+      const coveredBefore = covered;
       render();
-      if (!prefersReducedMotion || !settled) schedule();
+      // Photos glide into place a little longer than the scrolling itself
+      if (!prefersReducedMotion || !settled || covered !== coveredBefore) schedule();
     };
 
     const schedule = () => {

@@ -241,6 +241,7 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef, cardProg
 
           <Reveal once={false} direction="right">
             <figure
+              data-particles-behind
               className="relative mx-auto aspect-[4/5] w-full max-w-[380px] overflow-hidden rounded-2xl md:max-w-none"
               style={{
                 border: '1px solid rgba(155, 70, 255, 0.5)',
