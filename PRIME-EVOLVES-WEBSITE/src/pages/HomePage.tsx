@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { GalaxyBackground } from '../components/landing/GalaxyBackground';
 import { MarketTicker } from '../components/landing/MarketTicker';
 import { Navbar } from '../components/landing/Navbar';
@@ -12,6 +13,11 @@ import { CommunityReviewsSection } from '../components/landing/CommunityReviewsS
 import { FooterSection } from '../components/landing/FooterSection';
 
 export const HomePage: React.FC = () => {
+  const camelStageRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const [camelAvailable, setCamelAvailable] = useState(true);
+  const handleCamelUnavailable = useCallback(() => setCamelAvailable(false), []);
+
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#03020A] text-white">
       {/* Deep Space & Purple Nebula Backdrop */}
@@ -26,13 +32,23 @@ export const HomePage: React.FC = () => {
       {/* 3D Earth Horizon + Walking Camel sharing EarthParallax scroll frame */}
       <EarthParallax>
         <EarthHorizon />
-        <CamelWalker />
+        <CamelWalker stageRef={camelStageRef} onUnavailable={handleCamelUnavailable} />
       </EarthParallax>
 
       {/* SECTION 01: Global Markets - Hero Centerpiece + 4 Feature Cards */}
       <main className="pointer-events-none relative z-20 flex min-h-[calc(100svh-82px)] flex-col">
         <FeatureCards />
       </main>
+
+      {/* Clear view of the horizon while the man and his camel play their story on scroll */}
+      {camelAvailable && !prefersReducedMotion && (
+        <div
+          ref={camelStageRef}
+          data-testid="camel-story-stage"
+          className="pointer-events-none h-[260svh] w-full shrink-0"
+          aria-hidden="true"
+        />
+      )}
 
       {/* SECTION 02: Broker Selection + Prime Assistant + Join Our Official Community */}
       <BrokerSection />

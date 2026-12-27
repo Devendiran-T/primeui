@@ -24,7 +24,7 @@ export interface SequenceFrame {
   height: number;
   /** 0 = the man sits on the hero logo, 1 = he stands on the Earth. */
   fall: number;
-  /** Seconds since the camel started walking, or null while it is still off screen. */
+  /** Story seconds since the camel started walking, or null while it is still off screen. */
   walkTime: number | null;
   /** Seconds since scrolling started. Only drives cloth and idle movement. */
   clock: number;
@@ -61,9 +61,19 @@ function getPlan(width: number, height: number) {
   return { peakY, radius, scale, cycle, outside, stop, secondsIn, secondsOut };
 }
 
-export function getSequenceDuration(width: number, height: number) {
-  const plan = getPlan(width, height);
-  return plan.secondsIn + MOUNT_SECONDS + plan.secondsOut;
+/** Share of the scroll distance for each part: the camel arrives, he climbs on, they ride away. */
+const ARRIVE_SHARE = 0.36;
+const MOUNT_SHARE = 0.3;
+
+/** Turns scroll progress (0 = the man has landed, 1 = they have ridden out of view) into story seconds. */
+export function getWalkTime(progress: number, width: number, height: number) {
+  const { secondsIn, secondsOut } = getPlan(width, height);
+  const p = cl(progress);
+  if (p < ARRIVE_SHARE) return (p / ARRIVE_SHARE) * secondsIn;
+  const mount = (p - ARRIVE_SHARE) / MOUNT_SHARE;
+  if (mount < 1) return secondsIn + mount * MOUNT_SECONDS;
+  const ride = (p - ARRIVE_SHARE - MOUNT_SHARE) / (1 - ARRIVE_SHARE - MOUNT_SHARE);
+  return secondsIn + MOUNT_SECONDS + ride * secondsOut;
 }
 
 /** Draws one frame: the man falls, the camel comes and kneels, he climbs on, they ride away. */

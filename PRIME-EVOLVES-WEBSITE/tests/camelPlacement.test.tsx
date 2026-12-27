@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { FeatureCards } from '../src/components/landing/FeatureCards';
 import { BrokerSection } from '../src/components/landing/BrokerSection';
 import { EarthParallax } from '../src/components/landing/EarthParallax';
-import { drawSequence, getSequenceDuration } from '../src/camel-story/horizonSequence';
+import { drawSequence, getWalkTime } from '../src/camel-story/horizonSequence';
 import type { CamelFigures, CamelPose, Matrix, RiderPose } from '../src/camel-story/camelFigures';
 import { CamelWalker } from '../src/components/landing/CamelWalker';
 
@@ -113,15 +113,21 @@ describe('PRIME EVOLVES — Horizon sequence', () => {
   });
 
   it('always draws exactly one man, and he moves without jumps from landing to riding away', () => {
-    const total = getSequenceDuration(W, H);
     let last: [number, number] | null = null;
-    for (let t = 0; t < total; t += 1 / 60) {
-      const { rider, riderCount, ap } = frame(1, t);
+    for (let p = 0; p < 1; p += 1 / 1500) {
+      const { rider, riderCount, ap } = frame(1, getWalkTime(p, W, H));
       expect(riderCount).toBe(1);
       const at = ap(rider.m, 332, 235);
       if (last) expect(Math.hypot(at[0] - last[0], at[1] - last[1])).toBeLessThan(12);
       last = at;
     }
+  });
+
+  it('follows the scrollbar all the way: camel and man are off screen before the next section', () => {
+    const start = frame(1, getWalkTime(0, W, H));
+    const end = frame(1, getWalkTime(1, W, H));
+    expect(start.ap(start.camel.m, 550, 290)[0]).toBeLessThan(0);
+    expect(end.ap(end.camel.m, 214, 290)[0]).toBeGreaterThan(W);
   });
 
   it('closes the back of the camel while nobody sits on it', () => {
