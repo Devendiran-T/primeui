@@ -6,6 +6,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { FeatureCards } from '../src/components/landing/FeatureCards';
 import { BrokerSection } from '../src/components/landing/BrokerSection';
 import { EarthParallax } from '../src/components/landing/EarthParallax';
+import { drawSequence, getSequenceDuration } from '../src/camel-story/horizonSequence';
+import type { CamelFigures, CamelPose, Matrix, RiderPose } from '../src/camel-story/camelFigures';
 import { CamelWalker } from '../src/components/landing/CamelWalker';
 
 beforeAll(() => {
@@ -19,7 +21,7 @@ beforeAll(() => {
 });
 
 describe('PRIME EVOLVES — Scroll-Based Camel Sequence', () => {
-  it('keeps sequence inactive at scrollY=0, activates rider fall and camel walk on scroll, and resets at top', () => {
+  it('keeps sequence inactive at scrollY=0, activates it on scroll, and resets at top', () => {
     Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
     let currentScrollY = 0;
     Object.defineProperty(window, 'scrollY', {
@@ -38,38 +40,91 @@ describe('PRIME EVOLVES — Scroll-Based Camel Sequence', () => {
     );
 
     const heroLogo = screen.getByAltText('PRIME EVOLVES') as HTMLImageElement;
-    expect(heroLogo.getAttribute('src')).toBe('/assets/logo/camel-body-only.png');
+    expect(heroLogo.getAttribute('src')).toBe('/camel-story/logo-camel.webp');
 
     const walkers = container.querySelectorAll('[data-testid="earth-camel-walker"]');
     expect(walkers).toHaveLength(1);
     const walker = walkers[0] as HTMLElement;
-    const rider = container.querySelector('[data-testid="camel-sequence-rider"]') as HTMLElement;
-    const camelMover = container.querySelector('[data-testid="camel-sequence-walker"]') as HTMLElement;
-
-    expect(walker.className).toContain('opacity-0');
-    expect(rider).not.toBeNull();
-    expect(camelMover).not.toBeNull();
+    expect(walker.dataset.active).toBe('false');
 
     // Start scrolling -> triggers sequence & falling rider
     currentScrollY = 120;
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
-    expect(walker.className).toContain('opacity-100');
-    expect(rider.style.opacity).toBe('1');
-
-    // Scroll further down -> rider lands & camel enters from left
-    currentScrollY = 260;
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(camelMover.style.opacity).toBe('1');
+    expect(walker.dataset.active).toBe('true');
 
     // Scroll back to top -> resets sequence cleanly
     currentScrollY = 0;
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
-    expect(walker.className).toContain('opacity-0');
+    expect(walker.dataset.active).toBe('false');
+  });
+});
+
+describe('PRIME EVOLVES — Horizon sequence', () => {
+  const W = 1440;
+  const H = 900;
+  const hero = { x: 720, y: 157, scale: 0.3 };
+
+  const frame = (fall: number, walkTime: number | null) => {
+    const riders: { m: Matrix; pose: RiderPose }[] = [];
+    const camels: { m: Matrix; pose: CamelPose }[] = [];
+    const TR: CamelFigures['TR'] = (px, py, x, y, r, sx, sy = Math.abs(sx)) => {
+      const C = Math.cos(r);
+      const S = Math.sin(r);
+      return [C * sx, S * sx, -S * sy, C * sy, px - (C * sx * x - S * sy * y), py - (S * sx * x + C * sy * y)];
+    };
+    const mul = (m: Matrix, n: Matrix): Matrix => [
+      m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+      m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+      m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+    ];
+    const figures = {
+      TR,
+      ap: (m: Matrix, x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
+      mul,
+      camel: (m: Matrix, pose: CamelPose) => {
+        camels.push({ m, pose });
+        // Like the real camel: the body sinks while it kneels
+        return mul(m, TR(330, 320 + pose.drop, 330, 320, pose.pitch, 1));
+      },
+      rider: (m: Matrix, pose: RiderPose) => void riders.push({ m, pose }),
+    } as unknown as CamelFigures;
+    drawSequence(figures, { width: W, height: H, fall, walkTime, clock: 1, hero });
+    return { rider: riders[0], riderCount: riders.length, camel: camels[0], ap: figures.ap };
+  };
+
+  it('shows the man with his legs (not the seated half figure) while he falls and stands', () => {
+    for (const fall of [0.15, 0.5, 0.9, 1]) {
+      expect(frame(fall, null).rider.pose.seat).toBe(0);
+    }
+  });
+
+  it('lands the man with his feet on top of the Earth, without a jump', () => {
+    const peak = H * (1 - 0.14);
+    for (const fall of [0.9999, 1]) {
+      const { rider, ap } = frame(fall, null);
+      const [x, y] = ap(rider.m, 332, 349);
+      expect(Math.abs(x - W / 2)).toBeLessThan(1);
+      expect(Math.abs(y - peak)).toBeLessThan(1.5);
+    }
+  });
+
+  it('always draws exactly one man, and he moves without jumps from landing to riding away', () => {
+    const total = getSequenceDuration(W, H);
+    let last: [number, number] | null = null;
+    for (let t = 0; t < total; t += 1 / 60) {
+      const { rider, riderCount, ap } = frame(1, t);
+      expect(riderCount).toBe(1);
+      const at = ap(rider.m, 332, 235);
+      if (last) expect(Math.hypot(at[0] - last[0], at[1] - last[1])).toBeLessThan(12);
+      last = at;
+    }
+  });
+
+  it('closes the back of the camel while nobody sits on it', () => {
+    expect(frame(1, 1).camel.pose.saddle).toBe(1);
   });
 });
