@@ -1,332 +1,180 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { createFigures, type CamelFigures } from '../../camel-story/camelFigures';
+import {
+  drawSequence,
+  drawStill,
+  getSequenceDuration,
+  type HeroLogoPlacement,
+} from '../../camel-story/horizonSequence';
 
-const CAMEL_ASPECT = 920 / 660;
-const EARTH_ARC_HEIGHT_RATIO = 0.14;
-// Transparent margin below the hooves inside the 920x660 camel frame (~11% of frame height)
-const FOOT_BOTTOM_PADDING_RATIO = 0.11;
-// Clip-path hiding the baked-in rider above the saddle while the camel walks from left -> center
-const RIDERLESS_CLIP = 'polygon(0% 45%, 54% 45%, 54% 0%, 100% 0%, 100% 100%, 0% 100%)';
+const START_SCROLL_Y = 12;
+const RESET_SCROLL_Y = 8;
+/** The man's fall follows the scrollbar over this distance. */
+const FALL_SCROLL_DISTANCE = 250;
+const MAX_DPR = 2;
 
-function supportsVp9Alpha(): boolean {
-  if (typeof document === 'undefined' || typeof navigator === 'undefined') {
-    return true;
-  }
-  const ua = navigator.userAgent;
-  const isSafari = /^((?!chrome|chromium|crios|android|edg|firefox).)*safari/i.test(ua);
-  if (isSafari) return false;
+/** The hero logo picture shows 348 logo units of height. */
+const HERO_LOGO_UNITS = 348;
 
-  const video = document.createElement('video');
-  const support = video.canPlayType('video/webm; codecs="vp9"');
-  return support === 'probably' || support === 'maybe';
-}
-
-function getEarthHorizonAtX(
-  centerX: number,
-  viewportW: number,
-  viewportH: number
-): { fromBottom: number; slopeDeg: number } {
-  const halfW = Math.max(1, viewportW * 0.5);
-  const arcH = Math.max(1, viewportH * EARTH_ARC_HEIGHT_RATIO);
-  const radius = (halfW * halfW + arcH * arcH) / (2 * arcH);
-  const dx = centerX - halfW;
-
-  if (Math.abs(dx) >= radius) {
-    return { fromBottom: 0, slopeDeg: 0 };
-  }
-
-  const vertical = Math.sqrt(radius * radius - dx * dx);
-  const fromBottom = Math.max(0, vertical - (radius - arcH));
-  const slopeDeg = (Math.atan2(dx, vertical) * 180) / Math.PI;
-
-  return { fromBottom, slopeDeg };
-}
-
-function clamp01(v: number): number {
-  return Math.max(0, Math.min(1, v));
-}
-
+/**
+ * Scroll story on the Earth's horizon: the man drops from the hero logo and lands on his feet,
+ * the camel walks in and kneels, he climbs on and they ride away.
+ */
 export const CamelWalker: React.FC = () => {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const moverRef = useRef<HTMLDivElement | null>(null);
-  const riderRef = useRef<HTMLDivElement | null>(null);
-  const mediaRef = useRef<HTMLVideoElement | HTMLImageElement | null>(null);
-  const applySequenceRef = useRef<(() => void) | null>(null);
-
-  // Scroll & sequence refs
-  const scrollFallProgressRef = useRef(0); // 0 at top -> 1 once rider lands on Earth center
-  const walkProgressRef = useRef(0); // 0 = left edge -> 0.5 = center -> 1.05 = right exit
-  const climbProgressRef = useRef(0); // 0 -> 1 while camel pauses at center for rider climb
-  const hasStartedWalkRef = useRef(false);
-
-  const [useWebmAlpha, setUseWebmAlpha] = useState<boolean>(() => supportsVp9Alpha());
-  const [isTabVisible, setIsTabVisible] = useState<boolean>(
-    typeof document !== 'undefined' ? !document.hidden : true
-  );
-  const [sequenceStarted, setSequenceStarted] = useState<boolean>(false);
-  const [riderSeated, setRiderSeated] = useState<boolean>(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [sequenceStarted, setSequenceStarted] = useState(false);
 
   useEffect(() => {
-    const onVisibility = () => {
-      setIsTabVisible(!document.hidden);
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  // Track scroll to drive Stage 1 (man falling) and Stage 2–5 activation
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handleScroll = () => {
-      const sy = window.scrollY;
-      // Smoothly fall from scrollY 10px -> 260px
-      const fall = clamp01((sy - 10) / 250);
-      scrollFallProgressRef.current = fall;
-
-      if (sy > 12 && !hasStartedWalkRef.current) {
-        hasStartedWalkRef.current = true;
-        walkProgressRef.current = 0;
-        climbProgressRef.current = 0;
-        setRiderSeated(false);
-        setSequenceStarted(true);
-      } else if (sy <= 8 && hasStartedWalkRef.current) {
-        // Returned cleanly to top of Section 01 -> reset sequence
-        hasStartedWalkRef.current = false;
-        walkProgressRef.current = 0;
-        climbProgressRef.current = 0;
-        setRiderSeated(false);
-        setSequenceStarted(false);
-      }
-      applySequenceRef.current?.();
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const isActive = isTabVisible && sequenceStarted;
-
-  useEffect(() => {
-    const media = mediaRef.current;
-    if (!media || !(media instanceof HTMLVideoElement) || !useWebmAlpha) return;
-
-    media.muted = true;
-    const tryPlay = () => {
-      if (isActive && !(walkProgressRef.current >= 0.5 && climbProgressRef.current < 1)) {
-        void media.play().catch(() => {
-          // Ignore autoplay restrictions in non-interactive test environments
-        });
-      }
-    };
-
-    if (!isActive) {
-      media.pause();
-    } else {
-      tryPlay();
-      media.addEventListener('canplay', tryPlay);
-    }
-
-    return () => {
-      media.removeEventListener('canplay', tryPlay);
-    };
-  }, [isActive, useWebmAlpha]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const walkDurationMs = (prefersReducedMotion ? 20 : 12) * 1000;
-    const climbDurationMs = prefersReducedMotion ? 600 : 900;
+    let disposed = false;
+    let figures: CamelFigures | null = null;
+    let context: CanvasRenderingContext2D | null = null;
     let rafId = 0;
-    let lastTime = performance.now();
+    let lastTime = 0;
+    let started = false;
+    let finished = false;
+    let fall = 0;
+    let clock = 0;
+    let walkTime: number | null = null;
+    let width = 0;
+    let height = 0;
+    let hero: HeroLogoPlacement = { x: 0, y: 0, scale: 0.3 };
 
-    const applySequence = () => {
-      const container = containerRef.current;
-      const mover = moverRef.current;
-      const riderEl = riderRef.current;
-      const media = mediaRef.current;
-      if (!mover || !riderEl) return;
+    const measureHero = () => {
+      const stage = canvas.getBoundingClientRect();
+      const logo = document.querySelector('[data-hero-logo]')?.getBoundingClientRect();
+      hero = logo?.height
+        ? {
+            x: logo.left - stage.left + logo.width / 2,
+            y: logo.top - stage.top + logo.height / 2,
+            scale: logo.height / HERO_LOGO_UNITS,
+          }
+        : { x: width / 2, y: height * 0.18, scale: 0.3 };
+    };
 
-      const vw = container?.clientWidth || window.innerWidth;
-      const vh = window.innerHeight;
-      const boxH = media?.getBoundingClientRect().height || (vw >= 1024 ? 132 : vw >= 640 ? 112 : 84);
-      const boxW = media?.getBoundingClientRect().width || boxH * CAMEL_ASPECT;
-      const footPadding = boxH * FOOT_BOTTOM_PADDING_RATIO;
+    const resize = () => {
+      width = canvas.clientWidth || window.innerWidth;
+      height = canvas.clientHeight || window.innerHeight;
+      if (!figures) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      canvas.width = figures.G.canvas.width = Math.round(width * dpr);
+      canvas.height = figures.G.canvas.height = Math.round(height * dpr);
+    };
 
-      const fall = scrollFallProgressRef.current;
-      const walk = walkProgressRef.current;
-      const climb = climbProgressRef.current;
-
-      // 1. Position the falling/standing/climbing rider
-      const earthPeak = getEarthHorizonAtX(vw * 0.5, vw, vh).fromBottom;
-      const startDropFromBottom = vh * 0.72; // Hero logo level
-      const riderHeight = boxH * 0.52;
-
-      if (walk < 0.5) {
-        // Stage 1–3: Rider falls smoothly onto Earth center peak and waits
-        const easeFall = 1 - Math.pow(1 - fall, 3);
-        const currentFromBottom =
-          startDropFromBottom + (earthPeak - startDropFromBottom) * easeFall;
-        const tilt = (1 - easeFall) * -14;
-
-        riderEl.style.opacity = sequenceStarted ? '1' : '0';
-        riderEl.style.height = `${riderHeight.toFixed(1)}px`;
-        riderEl.style.transform = `translate3d(-50%, ${(-currentFromBottom).toFixed(2)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
-      } else if (climb < 1) {
-        // Stage 4: At exact center, rider climbs onto the camel's back
-        const easeClimb = climb * (2 - climb);
-        const saddleOffset = boxH * 0.34 * easeClimb;
-        const riderOpacity = climb > 0.8 ? clamp01(1 - (climb - 0.8) / 0.2) : 1;
-
-        riderEl.style.opacity = String(riderOpacity);
-        riderEl.style.height = `${riderHeight.toFixed(1)}px`;
-        riderEl.style.transform = `translate3d(-50%, ${(-(earthPeak + saddleOffset)).toFixed(2)}px, 0) rotate(${(easeClimb * 4).toFixed(2)}deg)`;
-      } else {
-        // Stage 5: Rider is seated on the camel (rendered inside the walking camel video)
-        riderEl.style.opacity = '0';
+    const render = () => {
+      if (!figures || !context) return;
+      const { G, uu } = figures;
+      G.viewport(0, 0, canvas.width, canvas.height);
+      G.uniform2f(uu.view, width, height);
+      G.clearColor(0, 0, 0, 0);
+      G.clear(G.COLOR_BUFFER_BIT);
+      if (started && !finished) {
+        if (prefersReducedMotion) drawStill(figures, width, height);
+        else drawSequence(figures, { width, height, fall, walkTime, clock, hero });
       }
-
-      // 2. Position the walking camel along the Earth's curved horizon
-      if (!sequenceStarted || fall < 0.65) {
-        mover.style.opacity = '0';
-        mover.style.transform = `translate3d(${(-boxW).toFixed(2)}px, 0px, 0)`;
-        return;
-      }
-
-      const startX = -boxW;
-      const endX = vw;
-      const x = startX + (endX - startX) * walk;
-      const centerX = x + boxW * 0.5;
-
-      const { fromBottom, slopeDeg } = getEarthHorizonAtX(centerX, vw, vh);
-      const yOffset = Math.max(0, fromBottom - footPadding);
-
-      mover.style.opacity = '1';
-      mover.style.transform = `translate3d(${x.toFixed(2)}px, ${(-yOffset).toFixed(2)}px, 0) rotate(${slopeDeg.toFixed(2)}deg)`;
+      context.globalCompositeOperation = 'copy';
+      context.drawImage(G.canvas, 0, 0);
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(100, Math.max(0, now - lastTime));
+      rafId = 0;
+      const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
+      clock += dt;
 
-      if (isActive && scrollFallProgressRef.current >= 0.65) {
-        const media = mediaRef.current;
-
-        if (walkProgressRef.current < 0.5) {
-          // Stage 3: Walk from left -> exact center
-          walkProgressRef.current = Math.min(0.5, walkProgressRef.current + dt / walkDurationMs);
-        } else if (climbProgressRef.current < 1) {
-          // Stage 4: Pause briefly at center while rider climbs onto camel's back
-          if (media instanceof HTMLVideoElement && !media.paused) {
-            media.pause();
-          }
-          climbProgressRef.current = Math.min(1, climbProgressRef.current + dt / climbDurationMs);
-          if (climbProgressRef.current >= 0.85) {
-            setRiderSeated((prev) => (prev ? prev : true));
-          }
-        } else {
-          // Stage 5: Continue walking with seated rider toward right exit
-          if (media instanceof HTMLVideoElement && media.paused) {
-            void media.play().catch(() => {});
-          }
-          walkProgressRef.current = Math.min(1.05, walkProgressRef.current + dt / walkDurationMs);
-        }
+      if (fall < 1) {
+        // Follow the scrollbar softly, so a fast flick still shows a fall and not a jump.
+        const target = Math.min(1, Math.max(0, (window.scrollY - START_SCROLL_Y) / FALL_SCROLL_DISTANCE));
+        fall += Math.min((target - fall) * (1 - Math.exp(-dt * 9)), dt * 1.5);
+        if (target === 1 && fall > 0.995) fall = 1;
+        fall = Math.max(0, fall);
+      } else {
+        walkTime = (walkTime ?? 0) + dt;
+        if (walkTime > getSequenceDuration(width, height)) finished = true;
       }
 
-      applySequence();
+      render();
+      schedule();
+    };
 
-      if (isActive && walkProgressRef.current < 1.05) {
-        rafId = window.requestAnimationFrame(tick);
+    const schedule = () => {
+      if (rafId || disposed || !figures || !started || finished || document.hidden) return;
+      if (prefersReducedMotion) {
+        render();
+        return;
+      }
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (!started && y > START_SCROLL_Y) {
+        started = true;
+        measureHero();
+        setSequenceStarted(true);
+        schedule();
+      } else if (started && y <= RESET_SCROLL_Y) {
+        started = false;
+        finished = false;
+        fall = 0;
+        clock = 0;
+        walkTime = null;
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+        setSequenceStarted(false);
+        render();
       }
     };
 
-    applySequenceRef.current = applySequence;
-    applySequence();
-    if (isActive) {
-      rafId = window.requestAnimationFrame(tick);
-    }
+    const onResize = () => {
+      resize();
+      render();
+    };
 
-    const onResize = () => applySequence();
+    resize();
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', schedule);
+
+    createFigures({ base: `${import.meta.env.BASE_URL}camel-story/` })
+      .then((loaded) => {
+        if (disposed) {
+          loaded.G.getExtension('WEBGL_lose_context')?.loseContext();
+          return;
+        }
+        figures = loaded;
+        context = canvas.getContext('2d');
+        resize();
+        schedule();
+      })
+      .catch((error: unknown) => {
+        // Decoration only: without WebGL2 the page simply has no camel on the horizon.
+        console.warn('Camel animation is not available:', error);
+      });
 
     return () => {
-      applySequenceRef.current = null;
+      disposed = true;
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', schedule);
+      figures?.G.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [isActive, prefersReducedMotion, sequenceStarted]);
+  }, [prefersReducedMotion]);
 
   return (
-    <div
-      ref={containerRef}
+    <canvas
+      ref={canvasRef}
       data-testid="earth-camel-walker"
-      className={`pointer-events-none absolute inset-x-0 bottom-0 z-[15] overflow-visible select-none ${
-        sequenceStarted ? 'opacity-100' : 'opacity-0'
-      }`}
+      data-active={sequenceStarted}
+      className="pointer-events-none absolute inset-0 z-[15] h-full w-full select-none"
       aria-hidden="true"
-    >
-      {/* Falling / Standing / Climbing Rider */}
-      <div
-        ref={riderRef}
-        data-testid="camel-sequence-rider"
-        className="pointer-events-none absolute bottom-0 left-1/2 z-[16] will-change-transform"
-        style={{ opacity: 0 }}
-      >
-        <img
-          src="/assets/logo/camel-rider-stand.png"
-          alt=""
-          className="h-full w-auto object-contain"
-        />
-      </div>
-
-      {/* Walking Camel (riderless clip-path until center, full seated rider after climb) */}
-      <div
-        ref={moverRef}
-        data-testid="camel-sequence-walker"
-        className="inline-block transition-opacity duration-300 will-change-transform"
-        style={{
-          opacity: 0,
-          transformOrigin: `50% ${100 - FOOT_BOTTOM_PADDING_RATIO * 100}%`,
-        }}
-      >
-        {useWebmAlpha ? (
-          <video
-            ref={(el) => {
-              mediaRef.current = el;
-            }}
-            src="/assets/videos/camel-walker-alpha.webm"
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            onError={() => setUseWebmAlpha(false)}
-            className="block h-[84px] w-auto object-contain sm:h-[112px] lg:h-[132px]"
-            style={{
-              aspectRatio: '920 / 660',
-              background: 'transparent',
-              clipPath: riderSeated ? 'none' : RIDERLESS_CLIP,
-            }}
-          />
-        ) : (
-          <img
-            ref={(el) => {
-              mediaRef.current = el;
-            }}
-            src="/assets/videos/camel-walker-alpha.webp"
-            alt=""
-            className="block h-[84px] w-auto object-contain sm:h-[112px] lg:h-[132px]"
-            style={{
-              aspectRatio: '920 / 660',
-              clipPath: riderSeated ? 'none' : RIDERLESS_CLIP,
-            }}
-            loading="eager"
-            decoding="async"
-          />
-        )}
-      </div>
-    </div>
+    />
   );
 };

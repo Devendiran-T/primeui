@@ -16,20 +16,22 @@ export const HeroBrand: React.FC = () => {
       style={{ opacity: scrollOpacity, y: scrollYShift, scale: scrollScale }}
       className="relative z-20 mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-3 pb-4 text-center will-change-transform sm:pt-4 sm:pb-5"
     >
-      {/* Large Camel Brand Logo above PRIME EVOLVES (split layers for seamless rider drop handoff) */}
+      {/* Large Camel Brand Logo above PRIME EVOLVES (two layers, so the man can leave the camel) */}
       <motion.div
         initial={{ opacity: 0, scale: 0.88 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.7, delay: 0.12, ease: 'easeOut' }}
         className={`relative inline-block ${prefersReducedMotion ? '' : 'animate-float-logo'}`}
       >
+        {/* Whole camel without the man: visible once he has jumped off */}
         <img
-          src="/assets/logo/camel-body-only.png"
+          src="/camel-story/logo-camel.webp"
           alt="PRIME EVOLVES"
+          data-hero-logo=""
           className="h-20 w-auto object-contain sm:h-24 lg:h-[104px]"
         />
         <motion.img
-          src="/assets/logo/camel-rider-only.png"
+          src="/camel-story/logo.webp"
           alt=""
           aria-hidden="true"
           style={{ opacity: heroRiderOpacity }}
