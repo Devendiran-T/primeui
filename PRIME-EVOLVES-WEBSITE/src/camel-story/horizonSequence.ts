@@ -1,7 +1,7 @@
 import { cl, lerp, ss, type CamelFigures, type CamelPose, type Matrix, type RiderPose } from './camelFigures';
 
 /** Height of the Earth's arc as a share of the viewport height. Must match EarthHorizon. */
-const EARTH_ARC_HEIGHT_RATIO = 0.14;
+export const EARTH_ARC_HEIGHT_RATIO = 0.14;
 /** Half step length of the walking camel, in logo units. */
 const STRIDE = 44;
 const STEPS_PER_SECOND = 1.15;

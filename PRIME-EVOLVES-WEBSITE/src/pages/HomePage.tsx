@@ -17,6 +17,7 @@ import { FooterSection } from '../components/landing/FooterSection';
 export const HomePage: React.FC = () => {
   const camelStageRef = useRef<HTMLDivElement | null>(null);
   const brokerStageRef = useRef<HTMLDivElement | null>(null);
+  const shatterStageRef = useRef<HTMLDivElement | null>(null);
   const brokerProgress = useMotionValue(0);
   const [camelAvailable, setCamelAvailable] = useState(true);
   const handleCamelUnavailable = useCallback(() => setCamelAvailable(false), []);
@@ -37,7 +38,7 @@ export const HomePage: React.FC = () => {
 
       {/* 3D Earth Horizon + Walking Camel sharing EarthParallax scroll frame */}
       <EarthParallax>
-        <EarthHorizon />
+        <EarthHorizon shatterStageRef={shatterStageRef} />
         <CamelWalker stageRef={camelStageRef} onUnavailable={handleCamelUnavailable} />
         <SessionMarkers sectionRef={brokerStageRef} cardProgress={brokerProgress} />
       </EarthParallax>
@@ -58,7 +59,11 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* SECTION 02: Broker Selection + Prime Assistant + Join Our Official Community */}
-      <BrokerSection stageRef={brokerStageRef} cardProgress={brokerProgress} />
+      <BrokerSection
+        stageRef={brokerStageRef}
+        cardProgress={brokerProgress}
+        shatterStageRef={shatterStageRef}
+      />
 
       {/* SECTION 03: About PRIME EVOLVES */}
       <AboutSection />

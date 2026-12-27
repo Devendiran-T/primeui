@@ -85,11 +85,11 @@ const TEXT_VARIANTS: Variants = {
 export const AboutSection: React.FC = () => {
   return (
     <section className="relative z-20 w-full py-8">
-      {/* Everything fits on one screen, held above the horizon */}
+      {/* Everything fits on one screen, held in place */}
       <SectionScrollStage
         className="mx-auto max-w-[1280px] px-3 sm:px-6 lg:px-8"
         runwayClassName="min-h-[185vh]"
-        stageClassName="top-0 min-h-[100svh] pt-3 pb-3 md:pb-[13svh]"
+        stageClassName="top-0 min-h-[100svh] py-3"
         pinOnMobile
       >
         {/* Section Header */}

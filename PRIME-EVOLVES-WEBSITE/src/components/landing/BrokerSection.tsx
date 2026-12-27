@@ -55,9 +55,15 @@ interface BrokerSectionProps {
   stageRef?: React.RefObject<HTMLDivElement | null>;
   /** Receives how far the broker cards have come, 0..1. */
   cardProgress?: MotionValue<number>;
+  /** Receives the empty stretch in which the Earth breaks apart before the community appears. */
+  shatterStageRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef, cardProgress }) => {
+export const BrokerSection: React.FC<BrokerSectionProps> = ({
+  stageRef,
+  cardProgress,
+  shatterStageRef,
+}) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -181,6 +187,16 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef, cardProg
           );
         })}
       </OrbitGrid>
+
+      {/* Clear view while the Earth breaks into flying lights */}
+      {shatterStageRef && (
+        <div
+          ref={shatterStageRef}
+          data-testid="earth-shatter-stage"
+          className="pointer-events-none h-[100svh] w-full"
+          aria-hidden="true"
+        />
+      )}
 
       <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Join Our Official Community on the left, photo on the right */}

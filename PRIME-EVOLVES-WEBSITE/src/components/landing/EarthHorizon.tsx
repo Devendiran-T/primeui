@@ -2,6 +2,7 @@ import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useReducedMotion } from 'framer-motion';
+import { EarthShatter, getShatterProgress } from './earthShatter';
 
 const CAMERA_Z = 24;
 const CAMERA_FOV = 16;
@@ -48,6 +49,8 @@ interface InteractionState {
   yawVelocity: number;
   scrollPitchVelocity: number;
   lastScrollY: number;
+  /** 0 = the Earth is whole, 1 = it has flown apart. */
+  shatter: number;
 }
 
 function isPointOverEarthHorizon(clientX: number, clientY: number): boolean {
@@ -70,12 +73,14 @@ interface EarthSceneProps {
   prefersReducedMotion: boolean;
   isTabVisible: boolean;
   interactionRef: React.RefObject<InteractionState>;
+  shatterStageRef?: React.RefObject<HTMLElement | null>;
 }
 
 const EarthScene: React.FC<EarthSceneProps> = ({
   prefersReducedMotion,
   isTabVisible,
   interactionRef,
+  shatterStageRef,
 }) => {
   const { size, gl } = useThree();
   const globeGroupRef = useRef<THREE.Group>(null);
@@ -174,6 +179,44 @@ const EarthScene: React.FC<EarthSceneProps> = ({
     globe.quaternion.normalize();
   });
 
+  const shatterRef = useRef<EarthShatter | null>(null);
+  const shatterStartedRef = useRef(false);
+  const framesRef = useRef(0);
+  useEffect(
+    () => () => {
+      shatterRef.current?.dispose();
+      shatterRef.current = null;
+    },
+    []
+  );
+
+  // Takes over the drawing: a whole Earth, an Earth flying apart, or nothing at all
+  useFrame((root, rawDelta) => {
+    const state = interactionRef.current;
+    const stage = shatterStageRef?.current?.getBoundingClientRect();
+    const target = stage ? getShatterProgress(stage.top, stage.height, window.innerHeight) : 0;
+    // Page opened further down: show that moment directly
+    const follow = shatterStartedRef.current ? 1 - Math.exp(-Math.min(rawDelta, 0.1) * 10) : 1;
+    shatterStartedRef.current = true;
+    state.shatter += (target - state.shatter) * follow;
+    if (Math.abs(target - state.shatter) < 0.0005) state.shatter = target;
+
+    if (state.shatter <= 0) {
+      root.gl.render(root.scene, root.camera);
+      framesRef.current += 1;
+      if (stage && framesRef.current === 90) {
+        shatterRef.current ??= new EarthShatter();
+        shatterRef.current.prepare(root.gl, root.size.width, root.size.height);
+      }
+    } else if (state.shatter >= 1) {
+      root.gl.clear();
+    } else {
+      shatterRef.current ??= new EarthShatter();
+      const { width, height } = root.size;
+      shatterRef.current.render(root.gl, root.scene, root.camera, width, height, state.shatter);
+    }
+  }, 1);
+
   return (
     <>
       {/* Balanced NASA-style daylight illumination: highlights crisp continents, coastlines & blue oceans */}
@@ -230,7 +273,12 @@ const FallbackHorizon: React.FC = () => (
   </div>
 );
 
-export const EarthHorizon: React.FC = () => {
+interface EarthHorizonProps {
+  /** Stretch of page in which the Earth breaks into flying lights. */
+  shatterStageRef?: React.RefObject<HTMLElement | null>;
+}
+
+export const EarthHorizon: React.FC<EarthHorizonProps> = ({ shatterStageRef }) => {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [isTabVisible, setIsTabVisible] = useState(
     typeof document !== 'undefined' ? !document.hidden : true
@@ -250,6 +298,7 @@ export const EarthHorizon: React.FC = () => {
     yawVelocity: 0,
     scrollPitchVelocity: 0,
     lastScrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+    shatter: 0,
   });
 
   useEffect(() => {
@@ -282,7 +331,7 @@ export const EarthHorizon: React.FC = () => {
         document.body.style.cursor = 'grabbing';
         return;
       }
-      if (!isInteractiveElement(target) && isPointOverEarthHorizon(clientX, clientY)) {
+      if (state.shatter === 0 && !isInteractiveElement(target) && isPointOverEarthHorizon(clientX, clientY)) {
         document.body.style.cursor = 'grab';
       } else if (document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing') {
         document.body.style.cursor = '';
@@ -300,7 +349,7 @@ export const EarthHorizon: React.FC = () => {
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (isInteractiveElement(e.target)) return;
+      if (state.shatter > 0 || isInteractiveElement(e.target)) return;
       if (!isPointOverEarthHorizon(e.clientX, e.clientY)) return;
 
       state.pointerId = e.pointerId;
@@ -462,6 +511,7 @@ export const EarthHorizon: React.FC = () => {
               prefersReducedMotion={prefersReducedMotion}
               isTabVisible={isTabVisible}
               interactionRef={interactionRef}
+              shatterStageRef={shatterStageRef}
             />
           </Suspense>
         </Canvas>
