@@ -1,5 +1,4 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import { GalaxyBackground } from '../components/landing/GalaxyBackground';
 import { MarketTicker } from '../components/landing/MarketTicker';
 import { Navbar } from '../components/landing/Navbar';
@@ -14,7 +13,6 @@ import { FooterSection } from '../components/landing/FooterSection';
 
 export const HomePage: React.FC = () => {
   const camelStageRef = useRef<HTMLDivElement | null>(null);
-  const prefersReducedMotion = Boolean(useReducedMotion());
   const [camelAvailable, setCamelAvailable] = useState(true);
   const handleCamelUnavailable = useCallback(() => setCamelAvailable(false), []);
 
@@ -41,7 +39,7 @@ export const HomePage: React.FC = () => {
       </main>
 
       {/* Clear view of the horizon while the man and his camel play their story on scroll */}
-      {camelAvailable && !prefersReducedMotion && (
+      {camelAvailable && (
         <div
           ref={camelStageRef}
           data-testid="camel-story-stage"

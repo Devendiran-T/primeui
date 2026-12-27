@@ -3,7 +3,6 @@ import { useReducedMotion } from 'framer-motion';
 import { createFigures, type CamelFigures } from '../../camel-story/camelFigures';
 import {
   drawSequence,
-  drawStill,
   getWalkTime,
   type HeroLogoPlacement,
 } from '../../camel-story/horizonSequence';
@@ -95,14 +94,11 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
       G.uniform2f(uu.view, width, height);
       G.clearColor(0, 0, 0, 0);
       G.clear(G.COLOR_BUFFER_BIT);
-      if (started && (prefersReducedMotion || progress < 1)) {
-        if (prefersReducedMotion) drawStill(figures, width, height);
-        else {
-          const fall = Math.min(1, progress / FALL_SHARE);
-          const walk = (progress - FALL_SHARE) / (1 - FALL_SHARE);
-          const walkTime = walk > 0 ? getWalkTime(walk, width, height) : null;
-          drawSequence(figures, { width, height, fall, walkTime, clock, hero });
-        }
+      if (started && progress < 1) {
+        const fall = Math.min(1, progress / FALL_SHARE);
+        const walk = (progress - FALL_SHARE) / (1 - FALL_SHARE);
+        const walkTime = walk > 0 ? getWalkTime(walk, width, height) : null;
+        drawSequence(figures, { width, height, fall, walkTime, clock, hero });
       }
       context.globalCompositeOperation = 'copy';
       context.drawImage(G.canvas, 0, 0);
@@ -112,7 +108,8 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
       rafId = 0;
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
-      clock += dt;
+      // With reduced motion the story still follows the scrollbar, but nothing moves by itself
+      if (!prefersReducedMotion) clock += dt;
 
       // Follow the scrollbar closely, with just enough smoothing to hide mouse wheel steps.
       const target = getScrollProgress();
@@ -125,10 +122,6 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
 
     const schedule = () => {
       if (rafId || disposed || !figures || !started || document.hidden) return;
-      if (prefersReducedMotion) {
-        render();
-        return;
-      }
       // Rode out of view and nothing left to catch up with
       if (progress === 1 && getScrollProgress() === 1) return;
       lastTime = performance.now();

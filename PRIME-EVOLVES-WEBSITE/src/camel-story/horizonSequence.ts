@@ -201,15 +201,3 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
   }
   figures.rider(riderMatrix, riderPose);
 }
-
-/** Still picture for people who turned off motion: the man on his camel, on top of the Earth. */
-export function drawStill(figures: CamelFigures, width: number, height: number) {
-  const { peakY, radius, scale } = getPlan(width, height);
-  const body = figures.camel(figures.TR(width / 2, peakY, 365, 456, 0, scale), {
-    phase: 0, amp: 0, ground: 1, air: 0, drop: 0, pitch: 0, neck: 0, tail: 0, saddle: 0,
-    curve: radius / scale,
-  });
-  figures.rider(body, {
-    seat: 1, phase: 0, amp: 0, gait: 1, flap: 0, flail: 0, tog: 1, lift: 0, ft: 0,
-  });
-}

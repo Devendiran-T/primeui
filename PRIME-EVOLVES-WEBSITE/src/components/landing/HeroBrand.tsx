@@ -8,7 +8,7 @@ export const HeroBrand: React.FC = () => {
   const scrollYShift = useTransform(scrollY, [0, 380], [0, prefersReducedMotion ? 0 : -48]);
   const scrollScale = useTransform(scrollY, [0, 380], [1, prefersReducedMotion ? 1 : 0.94]);
   // Hero rider detaches cleanly at scrollY=12px (handed off to falling rider in CamelWalker)
-  const heroRiderOpacity = useTransform(scrollY, [0, 10, 16], [1, 1, prefersReducedMotion ? 1 : 0]);
+  const heroRiderOpacity = useTransform(scrollY, [0, 10, 16], [1, 1, 0]);
 
   return (
     <motion.section
