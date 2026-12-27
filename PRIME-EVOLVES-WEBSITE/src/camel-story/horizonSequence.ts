@@ -11,6 +11,9 @@ const MOUNT_SECONDS = 3.1;
 const SEAT = { x: 332, y: 235 };
 const FOOT_Y = 349;
 
+/** Where he floats while the page scrolls, as a share of the viewport height. */
+const HOLD_HEIGHT = 0.42;
+
 export interface HeroLogoPlacement {
   /** Centre of the hero logo, in stage pixels. */
   x: number;
@@ -29,6 +32,16 @@ export interface SequenceFrame {
   /** Seconds since scrolling started. Only drives cloth and idle movement. */
   clock: number;
   hero: HeroLogoPlacement;
+}
+
+/** What was drawn where, for light and shadows. */
+export interface SequenceInfo {
+  scale: number;
+  rider: [number, number];
+  riderOnFoot: boolean;
+  camelAngle: number | null;
+  /** Story seconds since he landed. */
+  sinceLanding: number;
 }
 
 export function getEarthArc(width: number, height: number) {
@@ -77,7 +90,7 @@ export function getWalkTime(progress: number, width: number, height: number) {
 }
 
 /** Draws one frame: the man falls, the camel comes and kneels, he climbs on, they ride away. */
-export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
+export function drawSequence(figures: CamelFigures, frame: SequenceFrame): SequenceInfo {
   const { TR, ap, mul } = figures;
   const { width, height, fall, clock, hero } = frame;
   const plan = getPlan(width, height);
@@ -103,30 +116,49 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
   };
   let riderMatrix: Matrix;
 
+  const info: SequenceInfo = {
+    scale,
+    rider: [cx, height * HOLD_HEIGHT],
+    riderOnFoot: true,
+    camelAngle: null,
+    sinceLanding: frame.walkTime ?? 0,
+  };
+
   if (fall < 1) {
+    // He slips off backwards, floats down on his back, then turns upright and lands on his feet.
     const from = ap(TR(hero.x, hero.y, 383, 290, 0, hero.scale), SEAT.x, SEAT.y);
     const toY = plan.peakY - (FOOT_Y - SEAT.y) * scale;
-    const air = Math.sin(Math.PI * fall);
-    riderPose.seat = 1 - ss(0, 0.1, fall);
-    riderPose.tog = 1 - ss(0, 0.05, fall);
-    riderPose.flap = lerp(riderPose.flap, 1.1 + 0.15 * Math.sin(clock * 9), air);
-    riderPose.flail = air * (0.75 + 0.25 * Math.sin(clock * 6));
-    riderPose.ft = clock * 11;
+    const holdY = height * (HOLD_HEIGHT + 0.1 * (fall - 0.28));
+    const floating = ss(0.06, 0.28, fall) * (1 - ss(0.74, 0.95, fall));
+    const drop = cl((fall - 0.7) / 0.3);
+    const x = lerp(from[0], cx, ss(0, 0.28, fall));
+    const y = lerp(lerp(from[1], holdY, ss(0, 0.28, fall)), toY, drop * drop * (1.6 - 0.6 * drop));
+    riderPose.seat = 1 - ss(0, 0.06, fall);
+    riderPose.tog = 1 - ss(0, 0.04, fall);
+    riderPose.sprawl = floating;
+    riderPose.flap = lerp(riderPose.flap, 0.9 + 0.25 * Math.sin(fall * 40 + clock * 3), floating);
+    riderPose.flail = floating * 0.28 * Math.sin(fall * 24 + clock * 1.6);
+    riderPose.ft = fall * 60 + clock * 5;
     riderMatrix = TR(
-      lerp(from[0], cx, ss(0, 1, fall)),
-      lerp(from[1], toY, fall * fall * (1.6 - 0.6 * fall)),
+      x,
+      y,
       SEAT.x,
       SEAT.y,
-      -0.28 * Math.sin(2 * Math.PI * fall) * (1 - fall * 0.4),
-      lerp(hero.scale, scale, ss(0, 1, fall))
+      floating * (-1.38 + 0.2 * Math.sin(fall * 15 + clock * 0.6)),
+      lerp(lerp(hero.scale, scale * 1.3, ss(0, 0.28, fall)), scale, ss(0.72, 1, fall))
     );
+    info.rider = [x, y];
+    figures.rider(riderMatrix, riderPose);
+    // A dark figure against the light
+    figures.shade(width, height, floating * 0.35);
+    return info;
   } else {
     riderMatrix = onEarth(0, SEAT.x, FOOT_Y, 0.6 * Math.sin(clock * 2.1) * scale);
   }
 
   if (frame.walkTime === null) {
     figures.rider(riderMatrix, riderPose);
-    return;
+    return info;
   }
 
   const t = frame.walkTime;
@@ -157,6 +189,7 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
     saddle: 1 - ss(1.35, 1.75, u),
   };
   const camelMatrix = onEarth(plan.stop + travelled, 365, 456);
+  info.camelAngle = plan.stop + travelled;
   const camelBody = figures.camel(camelMatrix, camelPose);
 
   if (landed >= 0) {
@@ -166,7 +199,8 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
     riderPose.amp = 0.15 + walking * 0.5;
     riderPose.flap = 0.16 * walking + 0.05 * Math.sin(clock * 1.6) + 0.4 * settle * ss(0, 0.15, landed);
     figures.rider(camelBody, riderPose);
-    return;
+    info.riderOnFoot = false;
+    return info;
   }
 
   if (fall >= 1) {
@@ -200,4 +234,5 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame) {
     }
   }
   figures.rider(riderMatrix, riderPose);
+  return info;
 }

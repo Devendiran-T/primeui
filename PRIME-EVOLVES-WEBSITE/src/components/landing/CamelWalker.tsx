@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { createFigures, type CamelFigures } from '../../camel-story/camelFigures';
+import { drawEffectsBehind, drawEffectsInFront } from '../../camel-story/fallEffects';
 import {
   drawSequence,
   getWalkTime,
@@ -10,7 +11,7 @@ import {
 const START_SCROLL_Y = 12;
 const RESET_SCROLL_Y = 8;
 /** Share of the story's scroll distance in which the man falls. */
-const FALL_SHARE = 0.18;
+const FALL_SHARE = 0.38;
 const MAX_DPR = 2;
 
 /** The hero logo picture shows 348 logo units of height. */
@@ -94,14 +95,20 @@ export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailabl
       G.uniform2f(uu.view, width, height);
       G.clearColor(0, 0, 0, 0);
       G.clear(G.COLOR_BUFFER_BIT);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, canvas.width, canvas.height);
       if (started && progress < 1) {
         const fall = Math.min(1, progress / FALL_SHARE);
         const walk = (progress - FALL_SHARE) / (1 - FALL_SHARE);
         const walkTime = walk > 0 ? getWalkTime(walk, width, height) : null;
-        drawSequence(figures, { width, height, fall, walkTime, clock, hero });
+        const info = drawSequence(figures, { width, height, fall, walkTime, clock, hero });
+        const effects = { width, height, fall, clock, info };
+        const dpr = canvas.width / width;
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawEffectsBehind(context, effects);
+        context.drawImage(G.canvas, 0, 0, width, height);
+        drawEffectsInFront(context, effects);
       }
-      context.globalCompositeOperation = 'copy';
-      context.drawImage(G.canvas, 0, 0);
     };
 
     const tick = (now: number) => {

@@ -25,6 +25,7 @@ export interface RiderPose {
   tog: number;
   lift: number;
   ft: number;
+  sprawl?: number;
 }
 
 export interface CamelFigures {
@@ -33,6 +34,8 @@ export interface CamelFigures {
   /** Draws the camel and returns the matrix of its (moving) body, which a seated rider must use. */
   camel(m: Matrix, pose: CamelPose): Matrix;
   rider(m: Matrix, pose: RiderPose): void;
+  /** Darkens everything drawn so far, 0..1. */
+  shade(width: number, height: number, amount: number): void;
   /** Places logo point (x, y) at (px, py) with a rotation and scale. */
   TR(px: number, py: number, x: number, y: number, r: number, sx: number, sy?: number): Matrix;
   ap(m: Matrix, x: number, y: number): [number, number];

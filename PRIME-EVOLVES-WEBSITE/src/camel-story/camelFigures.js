@@ -30,7 +30,7 @@ function grid(name,x0,y0,x1,y1,nx,ny,w,A){const P=[];for(let j=0;j<=ny;j++)for(l
 /* tapered neon ribbon through control points [x,y,halfwidth,[r,g,b]] */
 function cr(p,n=10){const o=[];for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],q=p[i+1],d=p[Math.min(p.length-1,i+2)];for(let k=0;k<n;k++){const u=k/n,f=(j)=>.5*(2*b[j]+(q[j]-a[j])*u+(2*a[j]-5*b[j]+4*q[j]-d[j])*u*u+(3*b[j]-a[j]-3*q[j]+d[j])*u*u*u);o.push([f(0),f(1),lerp(b[2],q[2],u),b[3].map((v,z)=>lerp(v,q[3][z],u))])}}o.push(p[p.length-1]);return o}
 function ribbon(m,p,A=1){p=cr(p);const e=p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const w=Math.max(q[2],.15);return[[...ap(m,q[0]-dy*w,q[1]+dx*w),0,0,...q[3],1],[...ap(m,q[0]+dy*w,q[1]-dx*w),0,0,...q[3],1]]});const o=[];for(let i=0;i<e.length-1;i++)o.push(...e[i][0],...e[i][1],...e[i+1][0],...e[i][1],...e[i+1][1],...e[i+1][0]);tri(o,null,A)}
-const Y=[1,.84,.38],Go=[1,.76,.29],Or=[1,.56,.2],Dk=[1,.47,.1],Bl=[.2,.42,.78],Cy=[.15,.62,.86],Vi=[.22,.2,.65];
+const Y=[1,.84,.38],Go=[1,.76,.29],Or=[1,.56,.2],Dk=[1,.47,.1],Bl=[.2,.42,.78],Cy=[.15,.62,.86],Vi=[.22,.2,.65],Dk0=[.022,.018,.062];
 /* ---------- camel ---------- */
 const LEG={rn:{x0:228,x1:292,cx:[[330,262],[355,247],[380,247],[405,249],[440,249],[462,250]],f:0,g:452,k:-1},rf:{x0:262,x1:326,cx:[[330,302],[365,282],[395,280],[425,290],[440,298],[462,300]],f:0,g:449,k:-1},
  fn:{x0:326,x1:400,cx:[[330,362],[355,355],[385,352],[415,346],[440,345],[462,348]],f:1,g:461,k:1},ff:{x0:370,x1:426,cx:[[330,398],[365,390],[385,391],[410,393],[440,402],[462,410]],f:1,g:461,k:1}};
@@ -69,13 +69,14 @@ function camel(m,s){ // s:{phase,amp,drop,pitch,neck,air,tail,hero,stride,curve}
  if(s.saddle>0)ribbon(B,[[279,250,.6,Go],[292,253,2,Go],[308,262,2.4,Go],[324,265,2.2,Go],[338,262,.8,Go]],s.saddle);
  return B}
 /* ---------- rider ---------- */
-function rider(m,s){ // s:{seat 0..1,phase,amp,flap,flail,tog,lift}
- const id=(x,y)=>ap(m,x,y),st=1-s.seat;
+// s.sprawl: 0..1, legs drawn up and arms reaching out, for falling on his back.
+function rider(m,s){ // s:{seat 0..1,phase,amp,flap,flail,tog,lift,sprawl}
+ const id=(x,y)=>ap(m,x,y),st=1-s.seat,sp=s.sprawl||0;
  if(st>.01){const f=s.phase*2*Math.PI,g=s.gait*s.amp;
-  const leg=(ph,b)=>{const a=(g*.46*Math.sin(f+ph)+s.flail*(b?-.55:.5)),kn=g*Math.max(0,.75*Math.cos(f+ph))+s.flail*(b?.9:.5)+(b?s.lift*1.3:0);const aa=a+(b?s.lift*.9:0);const hx=331,hy=262,l=41;const kx=hx+Math.sin(aa)*l,ky=hy+Math.cos(aa)*l;const fx=kx+Math.sin(aa-kn)*l,fy=ky+Math.cos(aa-kn)*l;const t=-(aa-kn)*.35-(g>0?0:0);
+  const leg=(ph,b)=>{const a=(g*.46*Math.sin(f+ph)+s.flail*(b?-.55:.5)+sp*(b?1.15:.72)),kn=g*Math.max(0,.75*Math.cos(f+ph))+s.flail*(b?.9:.5)+sp*(b?.5:.3)+(b?s.lift*1.3:0);const aa=a+(b?s.lift*.9:0);const hx=331,hy=262,l=41;const kx=hx+Math.sin(aa)*l,ky=hy+Math.cos(aa)*l;const fx=kx+Math.sin(aa-kn)*l,fy=ky+Math.cos(aa-kn)*l;const t=-(aa-kn)*.35-(g>0?0:0);
    ribbon(m,[[hx,hy,3,Go],[kx,ky,4.2,Go],[lerp(kx,fx,.6),lerp(ky,fy,.6),3,Or],[fx,fy,3,Or],[fx+5*Math.cos(t),fy+3,3.4,Dk],[fx+15*Math.cos(t),fy+4-Math.sin(t)*12,1.2,Dk]],st)};
   leg(Math.PI,0);leg(0,1);
-  const sw=g*7*Math.sin(f)+s.flap*10,hy=316-s.lift*14,bk=[[307,228],[302,255],[297+sw*.4-g*3,285],[291+sw-g*4,hy]],fr=[[357,230],[361,252],[362+sw*.3+g*3,282],[360+sw*.7+g*5,hy-2]];
+  const sw=g*7*Math.sin(f)+s.flap*10+sp*58,hy=316-s.lift*14,bk=[[307,228],[302,255],[297+sw*.4-g*3,285],[291+sw-g*4,hy]],fr=[[357,230],[361,252],[362+sw*.3+g*3,282],[360+sw*.7+g*5,hy-2]];
   const fl=(p,c)=>p.map((q,i)=>[q[0],q[1],c[i][0],c[i][1]]);
   const a=cr(fl(bk,[[1,Vi],[1,Vi],[1,Vi],[1,Vi]])),b=cr(fl(fr,[[1,Vi],[1,Vi],[1,Vi],[1,Vi]]));const v=[],dk=[.022,.018,.062,.95];for(let i=0;i<a.length-1;i++){const q=[a[i],b[i],a[i+1],b[i],b[i+1],a[i+1]];for(const z of q)v.push(...ap(m,z[0],z[1]),0,0,...dk)}tri(v,null,st);
   ribbon(m,fl(bk,[[1.2,Vi],[2.2,Bl],[2.8,Bl],[2,Cy]]),st);ribbon(m,fl(fr,[[1,Y],[2,Y],[2.4,Go],[1.6,Go]]),st);
@@ -84,7 +85,14 @@ function rider(m,s){ // s:{seat 0..1,phase,amp,flap,flail,tog,lift}
   ribbon(m,[[307,234,.4,Go],[325,241,1.9,Y],[343,240,2,Y],[358,234,.5,Y]],st)}
  grid('seat',284,225,366,292,1,1,id,s.seat);grid('tog',346,224,398,250,1,1,id,s.tog);
  const fp=s.flap,ft=s.ft||0;grid('cape',268,146,348,236,8,14,(x,y)=>{const w=ss(165,225,y)*ss(330,300,x);return id(x+w*(-fp*13+3.5*Math.sin(ft-y*.05)*(Math.abs(fp)+s.amp*.35)),y-w*fp*20)});
- grid('rider',300,106,402,246,1,1,id)}
+ const arm=(sx,sy,ex,ey,hx,hy)=>{const p=[[sx,sy],[sx+(ex-sx)*sp,sy+(ey-sy)*sp],[sx+(hx-sx)*sp,sy+(hy-sy)*sp]];
+  ribbon(m,[[...p[0],7,Dk0],[...p[1],6,Dk0],[...p[2],4.6,Dk0]],sp);ribbon(m,[[p[0][0],p[0][1]-6,.5,Go],[p[1][0],p[1][1]-5.5,1.3,Go],[p[2][0],p[2][1]-4,1.5,Go]],sp);
+  ribbon(m,[[p[2][0]-1,p[2][1],2.6,Or],[p[2][0]+7*sp,p[2][1]-3*sp,2.2,Or],[p[2][0]+11*sp,p[2][1]-6*sp,.6,Or]],sp)};
+ if(sp>.01)arm(342,206,378,204,412,186+s.flail*22);
+ grid('rider',300,106,402,246,1,1,id);
+ if(sp>.01)arm(338,222,374,234,408,226-s.flail*22)}
+// Darkens everything drawn so far and leaves the empty parts empty.
+function shade(w,h,a){G.blendFunc(G.DST_ALPHA,G.ONE_MINUS_SRC_ALPHA);const q=(x,y)=>[x,y,0,0,.02,.008,.05,1];tri([...q(0,0),...q(w,0),...q(0,h),...q(w,0),...q(w,h),...q(0,h)],null,a);G.blendFunc(G.ONE,G.ONE_MINUS_SRC_ALPHA)}
 PARTS.forEach((n,i)=>{T[n]=tex(G,parts[i],0)});
-return{G,uu,camel,rider,TR,ap,mul,ST,DUTY,setSweep:v=>{sweep=v}}
+return{G,uu,camel,rider,shade,TR,ap,mul,ST,DUTY,setSweep:v=>{sweep=v}}
 }

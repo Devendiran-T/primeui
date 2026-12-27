@@ -90,6 +90,7 @@ describe('PRIME EVOLVES — Horizon sequence', () => {
         // Like the real camel: the body sinks while it kneels
         return mul(m, TR(330, 320 + pose.drop, 330, 320, pose.pitch, 1));
       },
+      shade: () => undefined,
       rider: (m: Matrix, pose: RiderPose) => void riders.push({ m, pose }),
     } as unknown as CamelFigures;
     drawSequence(figures, { width: W, height: H, fall, walkTime, clock: 1, hero });
@@ -109,6 +110,22 @@ describe('PRIME EVOLVES — Horizon sequence', () => {
       const [x, y] = ap(rider.m, 332, 349);
       expect(Math.abs(x - W / 2)).toBeLessThan(1);
       expect(Math.abs(y - peak)).toBeLessThan(1.5);
+    }
+  });
+
+  it('floats down on his back in the middle of the screen, without jumps on the way', () => {
+    const { rider, ap } = frame(0.5, null);
+    const [hipX, hipY] = ap(rider.m, 332, 235);
+    const [headX, headY] = ap(rider.m, 332, 120);
+    expect(Math.abs(hipX - W / 2)).toBeLessThan(1);
+    expect(Math.abs(headX - hipX)).toBeGreaterThan(Math.abs(headY - hipY) * 2);
+
+    let last: [number, number] | null = null;
+    for (let fall = 0; fall <= 1; fall += 1 / 600) {
+      const step = frame(fall, null);
+      const at = step.ap(step.rider.m, 332, 235);
+      if (last) expect(Math.hypot(at[0] - last[0], at[1] - last[1])).toBeLessThan(6);
+      last = at;
     }
   });
 
