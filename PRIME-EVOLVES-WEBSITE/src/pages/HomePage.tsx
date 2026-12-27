@@ -1,21 +1,26 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { GalaxyBackground } from '../components/landing/GalaxyBackground';
-import { MarketTicker } from '../components/landing/MarketTicker';
-import { Navbar } from '../components/landing/Navbar';
-import { FeatureCards } from '../components/landing/FeatureCards';
-import { EarthHorizon } from '../components/landing/EarthHorizon';
-import { EarthParallax } from '../components/landing/EarthParallax';
-import { CamelWalker } from '../components/landing/CamelWalker';
-import { ScrollParticles } from '../components/landing/ScrollParticles';
-import { BrokerSection } from '../components/landing/BrokerSection';
-import { AboutSection } from '../components/landing/AboutSection';
-import { CommunityReviewsSection } from '../components/landing/CommunityReviewsSection';
-import { FooterSection } from '../components/landing/FooterSection';
+import React, { useCallback, useRef, useState } from "react";
+import { GalaxyBackground } from "../components/landing/GalaxyBackground";
+import { MarketTicker } from "../components/landing/MarketTicker";
+import { Navbar } from "../components/landing/Navbar";
+import { FeatureCards } from "../components/landing/FeatureCards";
+import { EarthHorizon } from "../components/landing/EarthHorizon";
+import { EarthParallax } from "../components/landing/EarthParallax";
+import { CamelWalker } from "../components/landing/CamelWalker";
+import { SessionMarkers } from "../components/landing/SessionMarkers";
+import { ScrollParticles } from "../components/landing/ScrollParticles";
+import { BrokerSection } from "../components/landing/BrokerSection";
+import { AboutSection } from "../components/landing/AboutSection";
+import { CommunityReviewsSection } from "../components/landing/CommunityReviewsSection";
+import { FooterSection } from "../components/landing/FooterSection";
 
 export const HomePage: React.FC = () => {
   const camelStageRef = useRef<HTMLDivElement | null>(null);
+  const brokerStageRef = useRef<HTMLDivElement | null>(null);
   const [camelAvailable, setCamelAvailable] = useState(true);
-  const handleCamelUnavailable = useCallback(() => setCamelAvailable(false), []);
+  const handleCamelUnavailable = useCallback(
+    () => setCamelAvailable(false),
+    [],
+  );
 
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#03020A] text-white">
@@ -34,7 +39,11 @@ export const HomePage: React.FC = () => {
       {/* 3D Earth Horizon + Walking Camel sharing EarthParallax scroll frame */}
       <EarthParallax>
         <EarthHorizon />
-        <CamelWalker stageRef={camelStageRef} onUnavailable={handleCamelUnavailable} />
+        <CamelWalker
+          stageRef={camelStageRef}
+          onUnavailable={handleCamelUnavailable}
+        />
+        <SessionMarkers sectionRef={brokerStageRef} />
       </EarthParallax>
 
       {/* SECTION 01: Global Markets - Hero Centerpiece + 4 Feature Cards */}
@@ -53,7 +62,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* SECTION 02: Broker Selection + Prime Assistant + Join Our Official Community */}
-      <BrokerSection />
+      <BrokerSection stageRef={brokerStageRef} />
 
       {/* SECTION 03: About PRIME EVOLVES */}
       <AboutSection />

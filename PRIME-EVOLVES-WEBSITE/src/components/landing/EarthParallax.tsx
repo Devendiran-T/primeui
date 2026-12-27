@@ -1,9 +1,7 @@
 import React from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useMotionTier } from '../../hooks/useMotionTier';
-
-/** Maximum downward drift, as a fraction of viewport height, after one screen of scrolling. */
-const DRIFT = { none: 0, lite: 0.04, medium: 0.06, full: 0.09 };
+import { EARTH_DRIFT } from './earthDrift';
 
 /**
  * Moves the existing Earth layer by a few pixels as the hero scrolls away.
@@ -11,7 +9,7 @@ const DRIFT = { none: 0, lite: 0.04, medium: 0.06, full: 0.09 };
  * It only ever drifts downwards, so no gap can open beneath the horizon.
  */
 export const EarthParallax: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const drift = DRIFT[useMotionTier()];
+  const drift = EARTH_DRIFT[useMotionTier()];
   const { scrollY } = useScroll();
   const target = useTransform(scrollY, (value) => {
     const viewportH = Math.max(1, window.innerHeight);

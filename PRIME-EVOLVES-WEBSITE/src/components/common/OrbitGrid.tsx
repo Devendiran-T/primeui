@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { getOrbitPose, type OrbitSlot } from './orbitPath';
+import React, { useEffect, useRef } from "react";
+import { getOrbitPose, type OrbitSlot } from "./orbitPath";
 
 interface OrbitGridProps {
+  /** Receives the element that spans the whole held stretch of page. */
+  runwayRef?: React.RefObject<HTMLDivElement | null>;
   header: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -13,12 +15,14 @@ interface OrbitGridProps {
  * Follows the scrollbar in both directions. Without scripting the cards simply stand in place.
  */
 export const OrbitGrid: React.FC<OrbitGridProps> = ({
+  runwayRef: outerRef,
   header,
   children,
-  className = '',
-  gridClassName = '',
+  className = "",
+  gridClassName = "",
 }) => {
-  const runwayRef = useRef<HTMLDivElement | null>(null);
+  const ownRef = useRef<HTMLDivElement | null>(null);
+  const runwayRef = outerRef ?? ownRef;
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
@@ -63,16 +67,23 @@ export const OrbitGrid: React.FC<OrbitGridProps> = ({
 
     const render = () => {
       cards.forEach((card, i) => {
-        const pose = getOrbitPose(progress, i, cards.length, places[i], viewportWidth);
+        const pose = getOrbitPose(
+          progress,
+          i,
+          cards.length,
+          places[i],
+          viewportWidth,
+        );
         const landed = pose.layer === 0;
         card.style.transform = landed
-          ? 'none'
+          ? "none"
           : `translate3d(${pose.x.toFixed(2)}px,${pose.y.toFixed(2)}px,0) scale(${pose.scale.toFixed(4)}) perspective(900px) rotateY(${pose.rotateY.toFixed(2)}deg)`;
         // Distant cards are lit up, otherwise they get lost against the dark sky
         const light = 1 + Math.max(0, 1 - pose.scale) * 1.6;
-        card.style.filter = landed || light < 1.01 ? 'none' : `brightness(${light.toFixed(2)})`;
+        card.style.filter =
+          landed || light < 1.01 ? "none" : `brightness(${light.toFixed(2)})`;
         card.style.opacity = String(pose.opacity);
-        card.style.visibility = pose.opacity === 0 ? 'hidden' : 'visible';
+        card.style.visibility = pose.opacity === 0 ? "hidden" : "visible";
         slots[i].style.zIndex = String(pose.layer);
       });
     };
@@ -101,23 +112,30 @@ export const OrbitGrid: React.FC<OrbitGridProps> = ({
     };
 
     onResize();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(onResize);
     observer?.observe(stage);
-    window.addEventListener('scroll', wake, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      window.removeEventListener('scroll', wake);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [runwayRef]);
 
   return (
-    <div ref={runwayRef} className="relative h-[290svh]" data-testid="orbit-runway">
+    <div
+      ref={runwayRef}
+      className="relative h-[290svh]"
+      data-testid="orbit-runway"
+    >
       <div
         ref={stageRef}
-        className={`sticky top-0 flex min-h-[100svh] w-full flex-col justify-center overflow-x-clip py-6 ${className}`}
+        className={`sticky top-0 flex min-h-[100svh] w-full flex-col justify-center overflow-x-clip ${className}`}
       >
         {header}
         <div ref={gridRef} className={gridClassName}>
