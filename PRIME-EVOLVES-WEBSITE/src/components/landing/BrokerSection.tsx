@@ -183,60 +183,92 @@ export const BrokerSection: React.FC<BrokerSectionProps> = ({ stageRef, cardProg
       </OrbitGrid>
 
       <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        {/* Join Our Official Community - Scroll-Triggered Entrance */}
-        <Reveal once={false} delay={0.1} className="mx-auto max-w-3xl">
-          <div
-            className="relative overflow-hidden rounded-2xl p-6 backdrop-blur-sm sm:p-8"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(60, 20, 120, 0.4) 0%, rgba(20, 10, 45, 0.6) 100%)',
-              border: '1px solid rgba(155, 70, 255, 0.5)',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.2)',
-            }}
-          >
-            {/* Background decorative elements */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
-              <div className="absolute -right-16 -top-16 h-32 w-32 rounded-full bg-purple-500 opacity-20 blur-3xl" />
-              <div className="absolute -bottom-16 -left-16 h-32 w-32 rounded-full bg-purple-700 opacity-20 blur-3xl" />
-            </div>
-
-            <div className="relative z-10 text-center">
-              <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-purple-500/20">
-                <Users className="h-5 w-5 text-purple-300" strokeWidth={1.6} />
+        {/* Join Our Official Community on the left, photo on the right */}
+        <div className="mx-auto grid max-w-[940px] grid-cols-1 items-stretch gap-5 md:grid-cols-[1.2fr_1fr] md:gap-7">
+          <Reveal once={false} direction="left">
+            <div
+              className="relative flex h-full flex-col justify-center overflow-hidden rounded-2xl p-6 backdrop-blur-sm sm:p-8 lg:p-10"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(60, 20, 120, 0.4) 0%, rgba(20, 10, 45, 0.6) 100%)',
+                border: '1px solid rgba(155, 70, 255, 0.5)',
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(139, 32, 255, 0.2)',
+              }}
+            >
+              {/* Background decorative elements */}
+              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="absolute -right-16 -top-16 h-32 w-32 rounded-full bg-purple-500 opacity-20 blur-3xl" />
+                <div className="absolute -bottom-16 -left-16 h-32 w-32 rounded-full bg-purple-700 opacity-20 blur-3xl" />
               </div>
 
-              <h3 className="mb-2 text-lg font-bold tracking-tight text-white sm:text-xl">
-                Join Our Official Community
-              </h3>
+              <div className="relative z-10 text-center md:text-left">
+                <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-purple-500/20">
+                  <Users className="h-5 w-5 text-purple-300" strokeWidth={1.6} />
+                </div>
 
-              <p className="mx-auto mb-5 max-w-2xl text-xs leading-relaxed text-gray-300 sm:text-sm">
-                Connect with the PRIME EVOLVES community, explore binary trading insights, share
-                market analysis, and grow together with fellow traders.
-              </p>
+                <h3 className="mb-3 text-xl font-bold tracking-tight text-white sm:text-2xl lg:text-3xl">
+                  Join Our Official Community
+                </h3>
 
-              <button
-                type="button"
-                onClick={handleCommunityClick}
-                className="cta-premium group inline-flex cursor-pointer items-center rounded-lg bg-purple-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-purple-500 sm:text-sm"
-              >
-                Join Community
-                <svg
-                  className="ml-2 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+                <p className="mx-auto mb-6 max-w-2xl text-sm leading-relaxed text-gray-300 md:mx-0 lg:text-base">
+                  Connect with the PRIME EVOLVES community, explore binary trading insights, share
+                  market analysis, and grow together with fellow traders.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleCommunityClick}
+                  className="cta-premium group inline-flex cursor-pointer items-center rounded-lg bg-purple-600 px-6 py-2.5 text-xs font-semibold text-white hover:bg-purple-500 sm:text-sm"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17 8l4 4m0 0l-4 4m4-4H3"
-                  />
-                </svg>
-              </button>
+                  Join Community
+                  <svg
+                    className="ml-2 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17 8l4 4m0 0l-4 4m4-4H3"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+
+          <Reveal once={false} direction="right">
+            <figure
+              className="relative mx-auto aspect-[4/5] w-full max-w-[380px] overflow-hidden rounded-2xl md:max-w-none"
+              style={{
+                border: '1px solid rgba(155, 70, 255, 0.5)',
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 28px rgba(139, 32, 255, 0.35)',
+              }}
+            >
+              <img
+                src="/assets/community/community-1440.webp"
+                srcSet="/assets/community/community-720.webp 720w, /assets/community/community-1440.webp 1440w, /assets/community/community-4k.webp 2880w"
+                sizes="(max-width: 767px) 380px, 420px"
+                width={1440}
+                height={1916}
+                alt="Man in a black shirt sitting on a turquoise sports car in front of the Dubai skyline"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_60%]"
+              />
+              {/* Soft violet shade that ties the photo to the page */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(60, 20, 120, 0.12) 0%, transparent 40%, rgba(11, 5, 24, 0.4) 100%)',
+                }}
+              />
+            </figure>
+          </Reveal>
+        </div>
       </SectionScrollStage>
     </section>
   );
