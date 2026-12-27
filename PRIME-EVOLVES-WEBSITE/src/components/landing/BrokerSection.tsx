@@ -70,52 +70,53 @@ export const BrokerSection: React.FC = () => {
       aria-label="Broker Selection"
       className="relative z-20 w-full pt-10 pb-8 sm:pt-14 sm:pb-12"
     >
-      <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        {/* Prime Assistant - Scroll-Triggered Entrance */}
-        <Reveal once={false} className="mb-6">
-          <div className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
-            PRIME ASSISTANT
-          </div>
-          <form className="mx-auto max-w-3xl" onSubmit={handleSearchSubmit}>
-            <div className="relative">
-              <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-                <Search className="h-3.5 w-3.5 text-purple-400" strokeWidth={2} />
-              </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ask Prime Assistant about brokers, markets or trading..."
-                className="w-full rounded-lg border border-purple-500/30 bg-black/40 py-2.5 pl-10 pr-11 text-xs text-white placeholder-gray-400 backdrop-blur-sm transition-all duration-300 focus:border-purple-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-purple-500/50 sm:text-sm"
-              />
-              <button
-                type="submit"
-                aria-label="Search Prime Assistant"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md bg-purple-600 p-1.5 text-white transition-all duration-300 hover:bg-purple-500"
-              >
-                <Search className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-            </div>
-          </form>
-        </Reveal>
-      </SectionScrollStage>
-
-      {/* Broker Cards - circle in from the distance, then settle in a 2x2 grid */}
+      {/* Prime Assistant + Broker Cards on one screen - the cards circle in from the distance, then settle in a 2x2 grid */}
       <OrbitGrid
         className="px-4 sm:px-6 lg:px-8"
         gridClassName="mx-auto grid w-full grid-cols-1 justify-items-center gap-3 md:grid-cols-[repeat(2,minmax(340px,360px))] md:justify-center md:gap-7"
         header={
-          <Reveal once={false} scale blurReveal delay={0.06} className="mb-7 text-center">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
-              BROKER SELECTION
-            </div>
-            <h2 className="mb-1.5 text-xl font-bold text-white sm:text-2xl">
-              Explore Our Trading Brokers
-            </h2>
-            <p className="mx-auto max-w-2xl text-xs text-gray-300 sm:text-sm">
-              Explore the available trading brokers and their platform information in one place.
-            </p>
-          </Reveal>
+          <>
+            {/* Prime Assistant - Scroll-Triggered Entrance */}
+            <Reveal once={false} className="mb-6">
+              <div className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
+                PRIME ASSISTANT
+              </div>
+              <form className="mx-auto max-w-3xl" onSubmit={handleSearchSubmit}>
+                <div className="relative">
+                  <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                    <Search className="h-3.5 w-3.5 text-purple-400" strokeWidth={2} />
+                  </div>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Ask Prime Assistant about brokers, markets or trading..."
+                    className="w-full rounded-lg border border-purple-500/30 bg-black/40 py-2.5 pl-10 pr-11 text-xs text-white placeholder-gray-400 backdrop-blur-sm transition-all duration-300 focus:border-purple-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-purple-500/50 sm:text-sm"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Search Prime Assistant"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md bg-purple-600 p-1.5 text-white transition-all duration-300 hover:bg-purple-500"
+                  >
+                    <Search className="h-3.5 w-3.5" strokeWidth={2} />
+                  </button>
+                </div>
+              </form>
+            </Reveal>
+
+            {/* Broker Selection Header */}
+            <Reveal once={false} scale blurReveal delay={0.06} className="mb-7 text-center">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
+                BROKER SELECTION
+              </div>
+              <h2 className="mb-1.5 text-xl font-bold text-white sm:text-2xl">
+                Explore Our Trading Brokers
+              </h2>
+              <p className="mx-auto max-w-2xl text-xs text-gray-300 sm:text-sm">
+                Explore the available trading brokers and their platform information in one place.
+              </p>
+            </Reveal>
+          </>
         }
       >
         {BROKER_CARDS.map((broker) => {
