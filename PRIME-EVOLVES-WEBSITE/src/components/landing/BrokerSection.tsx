@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Building2, ShieldCheck, Layers, WalletCards, Search, Users } from 'lucide-react';
 import { Reveal } from '../common/Reveal';
-import { ScrollCard } from '../common/ScrollCard';
+import { OrbitGrid } from '../common/OrbitGrid';
 import { SectionScrollStage } from '../common/SectionScrollStage';
 
 interface BrokerCard {
@@ -70,7 +70,7 @@ export const BrokerSection: React.FC = () => {
       aria-label="Broker Selection"
       className="relative z-20 w-full pt-10 pb-8 sm:pt-14 sm:pb-12"
     >
-      <SectionScrollStage className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+      <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Prime Assistant - Scroll-Triggered Entrance */}
         <Reveal once={false} className="mb-6">
           <div className="mb-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
@@ -98,90 +98,83 @@ export const BrokerSection: React.FC = () => {
             </div>
           </form>
         </Reveal>
+      </SectionScrollStage>
 
-        {/* Broker Selection Header - Scroll-Triggered Entrance */}
-        <Reveal once={false} scale blurReveal delay={0.06} className="mb-7 text-center">
-          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
-            BROKER SELECTION
-          </div>
-          <h2 className="mb-1.5 text-xl font-bold text-white sm:text-2xl">
-            Explore Our Trading Brokers
-          </h2>
-          <p className="mx-auto max-w-2xl text-xs text-gray-300 sm:text-sm">
-            Explore the available trading brokers and their platform information in one place.
-          </p>
-        </Reveal>
+      {/* Broker Cards - circle in from the distance, then settle in a 2x2 grid */}
+      <OrbitGrid
+        className="px-4 sm:px-6 lg:px-8"
+        gridClassName="mx-auto grid w-full grid-cols-1 justify-items-center gap-3 md:grid-cols-[repeat(2,minmax(340px,360px))] md:justify-center md:gap-7"
+        header={
+          <Reveal once={false} scale blurReveal delay={0.06} className="mb-7 text-center">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-400">
+              BROKER SELECTION
+            </div>
+            <h2 className="mb-1.5 text-xl font-bold text-white sm:text-2xl">
+              Explore Our Trading Brokers
+            </h2>
+            <p className="mx-auto max-w-2xl text-xs text-gray-300 sm:text-sm">
+              Explore the available trading brokers and their platform information in one place.
+            </p>
+          </Reveal>
+        }
+      >
+        {BROKER_CARDS.map((broker) => {
+          const Icon = broker.icon;
+          return (
+            <div
+              key={broker.id}
+              onClick={() => {
+                if (broker.link) {
+                  window.location.href = broker.link;
+                }
+              }}
+              className="group relative flex min-h-[142px] w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-300 md:h-[144px]"
+              style={{
+                background:
+                  'linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.78) 100%)',
+                border: '1px solid rgba(155, 70, 255, 0.45)',
+                boxShadow: '0 8px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(139, 32, 255, 0.16)',
+              }}
+            >
+              {/* Top Row: Broker Number (top-left) & Placeholder Badge (top-right) */}
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-purple-300">
+                  {broker.code}
+                </span>
+                <span className="rounded-full border border-purple-400/25 bg-purple-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-200">
+                  {broker.badge}
+                </span>
+              </div>
 
-        {/* Broker Cards Grid - 2x2 Layout with 3D Scroll Convergence */}
-        <div className="mx-auto mb-10 grid w-full grid-cols-1 justify-items-center gap-5 md:grid-cols-[repeat(2,minmax(340px,360px))] md:justify-center md:gap-7">
-          {BROKER_CARDS.map((broker, index) => {
-            const Icon = broker.icon;
-            const isLeft = index % 2 === 0;
-            const isTop = index < 2;
-            return (
-              <ScrollCard
-                key={broker.id}
-                index={index}
-                fromX={isLeft ? -200 : 200}
-                fromY={isTop ? -45 : 85}
-                fromRotateY={isLeft ? 28 : -28}
-                fromRotateX={isTop ? 18 : -14}
-                fromScale={0.64}
-                className="w-full max-w-[360px]"
-              >
-                <div
-                  onClick={() => {
-                    if (broker.link) {
-                      window.location.href = broker.link;
-                    }
-                  }}
-                  className="group relative flex min-h-[142px] w-full max-w-[360px] flex-col justify-between overflow-hidden rounded-2xl p-5 transition-colors duration-300 md:h-[144px]"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, rgba(28, 12, 56, 0.74) 0%, rgba(16, 8, 36, 0.84) 55%, rgba(35, 13, 65, 0.78) 100%)',
-                    border: '1px solid rgba(155, 70, 255, 0.45)',
-                    boxShadow: '0 8px 28px rgba(0, 0, 0, 0.52), 0 0 18px rgba(139, 32, 255, 0.16)',
-                  }}
-                >
-                  {/* Top Row: Broker Number (top-left) & Placeholder Badge (top-right) */}
-                  <div className="relative z-10 flex items-center justify-between gap-3">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-purple-300">
-                      {broker.code}
-                    </span>
-                    <span className="rounded-full border border-purple-400/25 bg-purple-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-200">
-                      {broker.badge}
-                    </span>
-                  </div>
-
-                  {/* Main Content: Broker Icon + Name + Short Description */}
-                  <div className="relative z-10 mt-3 flex items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-purple-400/25 bg-purple-500/20">
-                      <Icon className="h-6 w-6 text-purple-300" strokeWidth={1.6} />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold tracking-tight text-white">
-                        {broker.title}
-                      </h3>
-                      <p className="mt-0.5 text-xs leading-snug text-gray-300">
-                        {broker.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Subtle hover glow */}
-                  <div
-                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                    style={{
-                      background:
-                        'radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.18) 0%, transparent 65%)',
-                    }}
-                  />
+              {/* Main Content: Broker Icon + Name + Short Description */}
+              <div className="relative z-10 mt-3 flex items-center gap-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-purple-400/25 bg-purple-500/20">
+                  <Icon className="h-6 w-6 text-purple-300" strokeWidth={1.6} />
                 </div>
-              </ScrollCard>
-            );
-          })}
-        </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold tracking-tight text-white">
+                    {broker.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs leading-snug text-gray-300">
+                    {broker.description}
+                  </p>
+                </div>
+              </div>
 
+              {/* Subtle hover glow */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{
+                  background:
+                    'radial-gradient(circle at 50% 0%, rgba(139, 32, 255, 0.18) 0%, transparent 65%)',
+                }}
+              />
+            </div>
+          );
+        })}
+      </OrbitGrid>
+
+      <SectionScrollStage pinned={false} className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         {/* Join Our Official Community - Scroll-Triggered Entrance */}
         <Reveal once={false} delay={0.1} className="mx-auto max-w-3xl">
           <div
