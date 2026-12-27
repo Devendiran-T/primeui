@@ -4,7 +4,7 @@ import * as THREE from 'three';
 /** The glow has a layer of its own, so that it can be drawn without the globe. */
 export const RIM_LAYER = 1;
 
-/** Overall strength of the white line around the Earth. Kept low on purpose: 0 = off. */
+/** Overall strength of the light around the Earth. Kept low on purpose: 0 = off. */
 const RIM_STRENGTH = 0.8;
 
 const vertexShader = /* glsl */ `
@@ -35,17 +35,21 @@ void main() {
 
   float outside = max(edge, 0.0);
   float inside = max(-edge, 0.0);
-  float line = exp(-outside / 0.003) * exp(-inside / 0.004);
-  float haze = exp(-outside / 0.024) * exp(-inside / 0.009);
-  float glow = (line * 0.75 + haze * 0.5) * uStrength;
+  // No line of its own: the light starts inside the globe, is the same on both sides of the edge
+  // and melts into the violet of the sky
+  float near = exp(-outside / 0.007) * exp(-inside / 0.016);
+  float haze = exp(-outside / 0.03) * exp(-inside / 0.05);
+  float glow = (near * 0.42 + haze * 0.4) * uStrength;
   if (glow < 0.003) discard;
 
-  vec3 tint = mix(vec3(0.80, 0.80, 1.0), vec3(1.0), clamp(line * 1.4, 0.0, 1.0));
+  vec3 white = vec3(0.90, 0.89, 1.0);
+  vec3 sky = vec3(0.50, 0.42, 0.96);
+  vec3 tint = mix(sky, white, smoothstep(0.0, 0.75, near));
   gl_FragColor = vec4(tint * glow, glow);
 }
 `;
 
-/** Thin, soft white light along the edge of the Earth. Place it inside the group of the globe. */
+/** Soft white light along the edge of the Earth. Place it inside the group of the globe. */
 export const EarthRim: React.FC<{ materialRef: React.RefObject<THREE.ShaderMaterial | null> }> = ({
   materialRef,
 }) => {
