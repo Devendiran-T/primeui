@@ -26,7 +26,7 @@ interface CamelWalkerProps {
 
 /**
  * Scroll story on the Earth's horizon: the man drops from the hero logo and lands on his feet,
- * the camel walks in and kneels, he climbs on and they ride away.
+ * he and the camel walk to each other, it kneels, he climbs on and they ride away.
  * Every step follows the scrollbar, forwards and backwards, at any scrolling speed.
  */
 export const CamelWalker: React.FC<CamelWalkerProps> = ({ stageRef, onUnavailable }) => {

@@ -7,6 +7,13 @@ const STRIDE = 44;
 const STEPS_PER_SECOND = 1.15;
 /** Seconds from "camel has stopped" until it walks on with the man on its back. */
 const MOUNT_SECONDS = 3.1;
+/** The man's walk towards the camel: logo units per second, per two steps, and at most in total. */
+const MAN_SPEED = 100;
+const MAN_CYCLE = 146;
+const MAN_MAX_WALK = 620;
+/** Leg length in logo units and largest leg swing in radians. Must match the rider in camelFigures. */
+const MAN_LEG = 82;
+const MAN_SWING = 0.46;
 /** The man's saddle point and foot level in logo units. */
 const SEAT = { x: 332, y: 235 };
 const FOOT_Y = 349;
@@ -40,6 +47,8 @@ export interface SequenceInfo {
   scale: number;
   rider: [number, number];
   riderOnFoot: boolean;
+  /** Where he stands on the globe, measured from the top. */
+  riderAngle: number;
   camelAngle: number | null;
   /** Story seconds since he landed. */
   sinceLanding: number;
@@ -69,14 +78,22 @@ function getPlan(width: number, height: number) {
   // Far enough round the globe that the whole camel is off screen.
   const edge = Math.min(1, (width / 2 + 215 * scale) / radius);
   const outside = edge >= 1 ? Math.PI / 2 : Math.asin(edge);
-  const stop = (14 * scale) / radius;
+  // The man walks this far to the left, and the camel stops beside him there.
+  const walkLength = Math.min(width * 0.22, MAN_MAX_WALK * scale);
+  const meet = -walkLength / radius;
+  const stop = meet + (14 * scale) / radius;
   const secondsIn = ((outside + stop) * radius) / speed + 0.6;
   const secondsOut = ((outside - stop) * radius) / speed + 0.55;
-  return { peakY, radius, scale, cycle, outside, stop, secondsIn, secondsOut };
+  // He arrives together with the camel.
+  const walkEnd = secondsIn - 0.1;
+  const walkStart = Math.max(0.9, walkEnd - walkLength / (MAN_SPEED * scale) - 0.4);
+  return {
+    peakY, radius, scale, cycle, outside, stop, secondsIn, secondsOut, meet, walkStart, walkEnd,
+  };
 }
 
-/** Share of the scroll distance for each part: the camel arrives, he climbs on, they ride away. */
-const ARRIVE_SHARE = 0.36;
+/** Share of the scroll distance for each part: they walk to each other, he climbs on, they ride away. */
+const ARRIVE_SHARE = 0.3;
 const MOUNT_SHARE = 0.3;
 
 /** Turns scroll progress (0 = the man has landed, 1 = they have ridden out of view) into story seconds. */
@@ -90,7 +107,7 @@ export function getWalkTime(progress: number, width: number, height: number) {
   return secondsIn + MOUNT_SECONDS + ride * secondsOut;
 }
 
-/** Draws one frame: the man falls, the camel comes and kneels, he climbs on, they ride away. */
+/** Draws one frame: the man falls, he and the camel walk to each other, it kneels, he climbs on, they ride away. */
 export function drawSequence(figures: CamelFigures, frame: SequenceFrame): SequenceInfo {
   const { TR, ap, mul } = figures;
   const { width, height, fall, clock, hero } = frame;
@@ -121,6 +138,7 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
     scale,
     rider: [cx, height * FLOAT_TO],
     riderOnFoot: true,
+    riderAngle: 0,
     camelAngle: null,
     sinceLanding: frame.walkTime ?? 0,
   };
@@ -205,10 +223,20 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
   }
 
   if (fall >= 1) {
-    // He turns to watch the camel arrive, then turns back to climb on.
-    const turn = Math.cos(Math.PI * (ss(0.6, 1, t) - ss(-0.2, 0.2, u)));
+    // He turns to the camel, walks up to it, then turns back to climb on.
+    const { meet, walkStart, walkEnd } = plan;
+    const turn = Math.cos(Math.PI * (ss(0.4, 0.8, t) - ss(0, 0.4, u)));
+    const angle = cruise(t - walkStart, 0, meet, walkEnd - walkStart, 0.4, 0.4);
+    const stepping = ss(walkStart, walkStart + 0.4, t) * (1 - ss(walkEnd - 0.4, walkEnd, t));
+    riderPose.phase = (-angle * radius) / (MAN_CYCLE * scale);
+    riderPose.amp = stepping;
+    riderPose.flap += 0.15 * stepping;
+    // With his legs apart he is a little lower, so the standing foot stays on the ground.
+    const swing = MAN_SWING * stepping * Math.sin(riderPose.phase * 2 * Math.PI);
+    const dip = MAN_LEG * (1 - Math.cos(swing));
+    info.riderAngle = angle;
     riderMatrix = onEarth(
-      0, SEAT.x, FOOT_Y, 0.6 * Math.sin(clock * 2.1) * scale,
+      angle, SEAT.x, FOOT_Y, (0.6 * Math.sin(clock * 2.1) * (1 - stepping) - dip) * scale,
       (Math.sign(turn) || 1) * Math.max(0.3, Math.abs(turn))
     );
     const climb = cl((u - 1) / 0.85);

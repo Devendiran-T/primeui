@@ -135,7 +135,12 @@ export function drawEffectsBehind(ctx: CanvasRenderingContext2D, frame: EffectFr
   const size = info.scale;
   if (info.riderOnFoot) {
     const near = ss(0.6, 1, fall);
-    softEllipse(ctx, width / 2, peakY + 5 * size, (150 - 85 * near) * size, (20 - 7 * near) * size, 0, '2,0,8', 0.85 * near);
+    const a = info.riderAngle;
+    softEllipse(
+      ctx,
+      width / 2 + radius * Math.sin(a), peakY + radius - radius * Math.cos(a) + 5 * size,
+      (150 - 85 * near) * size, (20 - 7 * near) * size, a, '2,0,8', 0.85 * near
+    );
   }
   if (info.camelAngle !== null) {
     const a = info.camelAngle;
