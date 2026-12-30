@@ -7,10 +7,13 @@ const STRIDE = 44;
 const STEPS_PER_SECOND = 1.15;
 /** Seconds from "camel has stopped" until it walks on with the man on its back. */
 const MOUNT_SECONDS = 3.1;
-/** The man's walk towards the camel: logo units per second, per two steps, and at most in total. */
+/** Where the man and the camel meet, as a share of the screen width from the camel's side. */
+const MEET_AT = 0.3;
+/** The man's walk towards the camel: logo units per second and per two steps. */
 const MAN_SPEED = 100;
 const MAN_CYCLE = 146;
-const MAN_MAX_WALK = 620;
+/** The camel's nose in logo units ahead of and above its feet, with a little room to spare. */
+const NOSE = { ahead: 212, above: 170 };
 /** Leg length in logo units and largest leg swing in radians. Must match the rider in camelFigures. */
 const MAN_LEG = 82;
 const MAN_SWING = 0.46;
@@ -78,17 +81,23 @@ function getPlan(width: number, height: number) {
   // Far enough round the globe that the whole camel is off screen.
   const edge = Math.min(1, (width / 2 + 215 * scale) / radius);
   const outside = edge >= 1 ? Math.PI / 2 : Math.asin(edge);
-  // The man walks this far to the left, and the camel stops beside him there.
-  const walkLength = Math.min(width * 0.22, MAN_MAX_WALK * scale);
-  const meet = -walkLength / radius;
+  // The camel sets off with its nose just outside the edge of the screen, so it is seen coming at once.
+  const noseAhead = NOSE.ahead * scale;
+  const noseRadius = radius + NOSE.above * scale;
+  const enter =
+    Math.asin(Math.min(1, width / 2 / Math.hypot(noseRadius, noseAhead))) +
+    Math.atan2(noseAhead, noseRadius);
+  // The man walks to the meeting point, and the camel stops beside him there.
+  const meet = -Math.asin(Math.min(1, ((0.5 - MEET_AT) * width) / radius));
+  const walkLength = -meet * radius;
   const stop = meet + (14 * scale) / radius;
-  const secondsIn = ((outside + stop) * radius) / speed + 0.6;
+  const secondsIn = ((enter + stop) * radius) / speed + 0.6;
   const secondsOut = ((outside - stop) * radius) / speed + 0.55;
   // He arrives together with the camel.
   const walkEnd = secondsIn - 0.1;
   const walkStart = Math.max(0.9, walkEnd - walkLength / (MAN_SPEED * scale) - 0.4);
   return {
-    peakY, radius, scale, cycle, outside, stop, secondsIn, secondsOut, meet, walkStart, walkEnd,
+    peakY, radius, scale, cycle, outside, enter, stop, secondsIn, secondsOut, meet, walkStart, walkEnd,
   };
 }
 
@@ -186,7 +195,7 @@ export function drawSequence(figures: CamelFigures, frame: SequenceFrame): Seque
   const riding = u >= MOUNT_SECONDS;
   const travelled = riding
     ? cruise(u - MOUNT_SECONDS, 0, plan.outside - plan.stop, plan.secondsOut, 1.1, 0.01)
-    : cruise(t, -plan.outside - plan.stop, 0, plan.secondsIn, 0.01, 1.2);
+    : cruise(t, -plan.enter - plan.stop, 0, plan.secondsIn, 0.01, 1.2);
   const phase = (travelled * radius) / plan.cycle;
   const walking = riding ? ss(MOUNT_SECONDS, MOUNT_SECONDS + 0.8, u) : 1 - ss(-0.9, -0.05, u);
   const kneel = ss(0.05, 0.95, u) * (1 - ss(1.9, 2.9, u));

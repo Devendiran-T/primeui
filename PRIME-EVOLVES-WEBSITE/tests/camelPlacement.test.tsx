@@ -147,12 +147,16 @@ describe('PRIME EVOLVES — Horizon sequence', () => {
     expect(end.ap(end.camel.m, 214, 290)[0]).toBeGreaterThan(W);
   });
 
-  it('lets the man walk to the camel after landing, and they meet at the pickup point', () => {
+  it('lets the man walk to the camel after landing, and they meet at 30% of the screen', () => {
     const at = (p: number) => {
       const f = frame(1, getWalkTime(p, W, H));
       return { man: f.ap(f.rider.m, 332, 349)[0], saddle: f.ap(f.camel.m, 332, 456)[0], pose: f.rider.pose, flip: f.rider.m[0] };
     };
     expect(Math.abs(at(0).man - W / 2)).toBeLessThan(1);
+
+    // The camel sets off right away and is seen coming
+    const early = frame(1, getWalkTime(0.04, W, H));
+    expect(early.ap(early.camel.m, 556, 290)[0]).toBeGreaterThan(0);
 
     const midway = at(0.18);
     expect(midway.pose.amp).toBe(1);
@@ -161,7 +165,7 @@ describe('PRIME EVOLVES — Horizon sequence', () => {
     expect(midway.saddle).toBeLessThan(midway.man);
 
     const met = at(0.3);
-    expect(met.man).toBeLessThan(W / 2 - 200);
+    expect(met.man / W).toBeCloseTo(0.3, 2);
     expect(Math.abs(met.man - met.saddle)).toBeLessThan(15);
     expect(met.pose.amp).toBe(0);
   });
